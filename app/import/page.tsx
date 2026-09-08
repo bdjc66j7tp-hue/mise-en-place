@@ -152,7 +152,7 @@ export default function ImportPage() {
             {mode === 'text' && (
               <textarea
                 required
-                placeholder="Paste your recipe text here — ingredients, instructions, anything. Claude will do the rest..."
+                placeholder="Paste your recipe text here — ingredients, instructions, anything. Mise en Place will do the rest..."
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={8}
@@ -192,7 +192,7 @@ export default function ImportPage() {
                       </div>
                       <div style={{ fontSize: '12px', color: '#7A7468', lineHeight: 1.5 }}>
                         Point your camera at a recipe card, cookbook page, or handwritten recipe.
-                        Claude will read it and fill in all the fields.
+                        Mise en Place will read it and fill in all the fields.
                       </div>
                     </div>
                     <div style={{ fontSize: '12px', color: '#C99A3D', marginTop: '4px' }}>
@@ -248,8 +248,8 @@ export default function ImportPage() {
             >
               {loading
                 ? mode === 'photo'
-                  ? 'Claude is reading your recipe card...'
-                  : 'Claude is importing your recipe...'
+                  ? 'Mise en Place is reading your recipe card...'
+                  : 'Mise en Place is importing your recipe...'
                 : mode === 'photo'
                   ? 'Extract recipe from photo'
                   : 'Import recipe'}
