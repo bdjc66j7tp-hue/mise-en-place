@@ -4,7 +4,7 @@
 **Domain:** miseenplacerecipes.com — **live** on Vercel (Production). DNS at Namecheap: A record `@` → `216.198.79.1`, CNAME `www` → domain-specific Vercel value (check Vercel's Domains page for the current one if it ever needs re-adding — it issues a unique per-domain CNAME target, not the generic `cname.vercel-dns.com`).  
 **Note:** misoenplace.app was purchased earlier by mistake (typo). It's kept (owned through the year) and set up as a 308 redirect to miseenplacerecipes.com via Vercel's domain redirect feature — not removed, just forwards traffic.  
 **Stack:** Next.js 16 · React 19 · Tailwind CSS v4 · Supabase · Anthropic Claude API  
-**Last updated:** July 12, 2026 (same day, later session — brand refresh rolled out sitewide, deployed to production, and a couple of follow-up polish fixes)
+**Last updated:** September 8, 2026 (branded Supabase auth emails + import page rebrand fix, deployed to production)
 
 ---
 
@@ -186,6 +186,23 @@ UNSPLASH_ACCESS_KEY=<set in Vercel project env vars — see Unsplash developer d
 - Cause: the Supabase SSR helper's `setAll` callback always tries to write cookies, but plain Server Components (regular pages) aren't allowed to — only Server Actions/Route Handlers are.
 - Fixed by wrapping the cookie write in a `try/catch` in all four affected `page.tsx` files, matching Supabase's own documented pattern for this exact situation.
 - **Known gap, not urgent:** there's no `middleware.ts` refreshing the Supabase session on every request (the more complete version of this pattern). Auth is tested and working fine as-is — but if testers ever report getting logged out unexpectedly after a while, this is the first thing to add.
+
+---
+
+### ✅ Branded Supabase auth emails + logo asset (Sept 8, 2026 session)
+- **What:** All 5 Supabase Auth email templates (Confirm signup, Magic Link, Reset Password, Change Email Address, Invite user) redesigned to match the site's brand — logo mark, Playfair/Georgia wordmark, olive-green CTA button, terracotta/mustard tagline footer. Built as table-based HTML with inline styles (email-client-safe, not modern CSS) since these render outside the Next.js app entirely.
+- **Files:** `supabase/email-templates/*.html` (confirm-signup, magic-link, reset-password, change-email, invite) — these are reference copies kept in the repo for editing; the actual live templates are pasted manually into the Supabase Dashboard (Authentication → Emails) since Supabase Cloud has no CLI/API-managed email templates wired up in this project (no `supabase/config.toml`, no linked CLI).
+- **Logo asset:** `public/email/logo-mark.png` — a rasterized PNG of `components/LogoMark.tsx` (light mode colors), needed because email clients can't render the inline SVG component directly. Hosted at `https://miseenplacerecipes.com/email/logo-mark.png` and referenced by absolute URL in all 5 templates. If the logo mark's design ever changes in `LogoMark.tsx`, this PNG needs to be manually regenerated and redeployed to match — it will NOT update automatically.
+- **Verified working:** confirmed via a real test signup — actual delivered email renders correctly (logo, colors, button all show), even though Supabase's own in-dashboard Preview tab fails to load the external logo image (shows an empty box) — that's a sandbox limitation of Supabase's preview, not a real problem.
+- **Reset Password template is effectively dormant:** the app has no password-based auth at all (`/signin` only offers Google OAuth + magic link — confirmed in code, page literally says "No password needed"). The template is branded and ready but has no UI path that would ever trigger it. Harmless to leave as-is.
+- **Known gap:** no welcome email exists. Supabase does not send one natively (Confirm signup is the only automatic auth email) — a real welcome email needs custom code: a database webhook/Postgres trigger on `auth.users` (firing on `email_confirmed_at`) calling an Edge Function that sends via a real transactional provider (Resend, etc., since Supabase's built-in mailer is auth-only). Not started.
+
+### ✅ Rebrand fix: "Claude" → "Mise en Place" on import page
+- `app/import/page.tsx` had 4 user-facing strings still saying "Claude" (textarea placeholder, photo-upload helper text, and both button loading states — "Claude is reading your recipe card...", "Claude is importing your recipe..."). All changed to "Mise en Place" to match the AI Meal Planner rebrand pattern already applied elsewhere. Code comments and internal function/variable names elsewhere (`buildClaudePrompt`, etc.) were deliberately left alone since they're not user-facing.
+
+### ⚠️ Git / local environment note (Sept 8, 2026 session)
+- This Desktop checkout had fallen ~10 commits behind `origin/main` (local git history was stale, though working-tree file *contents* for those commits were already present and matched origin exactly — verified file-by-file before touching anything). Resolved via `git reset --hard origin/main`, then re-added the new email/logo files on top. Local and origin are in sync as of this session.
+- **GitHub push auth is fragile right now.** The original embedded-token remote URL had a dead/revoked token. A new classic PAT was generated but never got saved to macOS Keychain properly (pushes were done via one-off `git push https://TOKEN@github.com/...` commands, which bypass the credential helper's storage step). An SSH key (`~/.ssh/id_ed25519`) was generated and added to the ssh-agent/Keychain mid-session but the setup was **not completed** — unclear if the public key was successfully added to GitHub, and the remote is still the HTTPS form (`git remote -v` to check), not switched to `git@github.com:...`. **Next session: finish the SSH setup (or reissue+properly-store a PAT) so `git push origin main` works without a prompt every time** — this has been a recurring source of friction.
 
 ---
 
