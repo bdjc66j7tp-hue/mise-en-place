@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import FavoriteButton from '@/components/FavoriteButton'
 import { totalMinutes } from '@/lib/time'
+import { getCredit } from '@/lib/credit'
 
 export interface GalleryRecipe {
   id: string
@@ -21,6 +22,7 @@ export interface GalleryRecipe {
   ingredients: string[] | null
   photo_url: string | null
   source_url: string | null
+  source_name?: string | null
   created_at: string
 }
 
@@ -59,6 +61,7 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
     haystack: normalise([
       r.title,
       r.description ?? '',
+      r.source_name ?? '',
       ...(r.tags ?? []),
       ...(r.ingredients ?? []),
     ].join(' \n ')),
@@ -285,6 +288,7 @@ function Chip({ active, onClick, children, small }: {
 
 function RecipeCard({ recipe, favorited, userId }: { recipe: GalleryRecipe; favorited: boolean; userId: string | null }) {
   const hasPhoto = !!recipe.photo_url
+  const credit = getCredit(recipe.source_url, recipe.source_name)
   return (
     <Link href={`/recipes/${recipe.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
       <div style={{ background: 'white', borderRadius: '14px', overflow: 'hidden', border: '0.5px solid #E4DACB', cursor: 'pointer', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
@@ -329,7 +333,12 @@ function RecipeCard({ recipe, favorited, userId }: { recipe: GalleryRecipe; favo
               {recipe.description}
             </p>
           )}
-          <div style={{ display: 'flex', gap: '12px', fontSize: '11px', color: '#7A7468', marginTop: 'auto' }}>
+          {credit && (
+            <div style={{ fontSize: '11px', color: '#B85C38', marginBottom: '8px', marginTop: 'auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              ↗ {credit.name ? <>by {credit.name} · {credit.site}</> : credit.site}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: '12px', fontSize: '11px', color: '#7A7468', marginTop: credit ? 0 : 'auto' }}>
             {recipe.prep_time && <span>Prep {recipe.prep_time}</span>}
             {recipe.cook_time && <span>Cook {recipe.cook_time}</span>}
             {recipe.servings && <span>Serves {recipe.servings}</span>}

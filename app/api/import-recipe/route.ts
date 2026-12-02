@@ -6,6 +6,7 @@ import { cookies } from 'next/headers'
 import FirecrawlApp from '@mendable/firecrawl-js'
 import { TECHNIQUES } from '@/lib/techniques'
 import { detectSocialPlatform, PLATFORM_LABEL, type SocialPlatform } from '@/lib/social'
+import { getCredit } from '@/lib/credit'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY! })
@@ -78,6 +79,9 @@ const RECIPE_JSON_PROMPT =
   'title, description, prep_time, cook_time, servings (number), difficulty, ' +
   'ingredients (array of strings), steps (array of strings), tags (array of strings), ' +
   'photo_url (first full URL to a photo of the finished dish if visible, otherwise null), ' +
+  'source_name (the name of the person who created the recipe — e.g. the blogger or chef named ' +
+  'as author, or the @handle of the person who posted it on social media — if it is stated; ' +
+  'otherwise null. Do not guess.), ' +
   'nutrition (object with your best estimate of PER-SERVING values based on the ingredients ' +
   'and servings count, with these numeric fields: calories (whole number), fat_g (grams, one ' +
   'decimal place), sodium_mg (milligrams, whole number), sugar_g (grams, one decimal place). ' +
@@ -94,8 +98,8 @@ const SOCIAL_PROMPT =
   ' This text comes from a social media post (caption, page text and metadata), so it may ' +
   'include emoji, hashtags, sponsor mentions, comments and other chatter — ignore everything ' +
   'that is not the recipe. Write the steps in your own clear, concise words as a numbered ' +
-  'method. Also include a field creator: the name or @handle of the person who posted the ' +
-  'recipe if it appears, otherwise null. Set photo_url to null. If the text does not contain ' +
+  'method. For source_name, prefer the @handle of the person who posted it if it appears. ' +
+  'Set photo_url to null. If the text does not contain ' +
   'at least a list of ingredients, return exactly {"incomplete": true} and nothing else.'
 
 const CAPTION_NEEDED = (platform: SocialPlatform) =>
@@ -175,15 +179,6 @@ async function extractRecipeFromText(text: string, extraInstructions = ''): Prom
 function isIncomplete(recipe: Record<string, unknown>): boolean {
   return recipe.incomplete === true ||
     !Array.isArray(recipe.ingredients) || recipe.ingredients.length === 0
-}
-
-// Add a short credit line naming the original creator when we know it.
-function withCreatorCredit(recipe: Record<string, unknown>, platform: SocialPlatform) {
-  const creator = typeof recipe.creator === 'string' ? recipe.creator.trim() : ''
-  if (!creator) return
-  const credit = `Original recipe by ${creator} on ${PLATFORM_LABEL[platform]}.`
-  const desc = typeof recipe.description === 'string' ? recipe.description.trim() : ''
-  recipe.description = desc ? `${desc} ${credit}` : credit
 }
 
 export async function POST(request: NextRequest) {
@@ -270,7 +265,6 @@ export async function POST(request: NextRequest) {
             { status: 422 }
           )
         }
-        withCreatorCredit(recipe, platform)
       }
       photo_url = null
     }
@@ -290,7 +284,6 @@ export async function POST(request: NextRequest) {
       if (isIncomplete(recipe)) {
         return NextResponse.json({ error: CAPTION_NEEDED(platform), needsCaption: true, platform }, { status: 422 })
       }
-      withCreatorCredit(recipe, platform)
       photo_url = null
     }
 
@@ -358,30 +351,40 @@ export async function POST(request: NextRequest) {
     // -------------------------------------------------------------------------
     // Save to Supabase (same for all modes)
     // -------------------------------------------------------------------------
-    const { data, error } = await supabase
-      .from('recipes')
-      .insert([{
-        title:         recipe.title,
-        description:   recipe.description,
-        prep_time:     recipe.prep_time,
-        cook_time:     recipe.cook_time,
-        servings:      recipe.servings,
-        difficulty:    recipe.difficulty,
-        ingredients:   recipe.ingredients,
-        steps:         recipe.steps,
-        tags:          recipe.tags,
-        technique_ids: technique_ids.length > 0 ? technique_ids : null,
-        source_url,
-        photo_url,
-        user_id:       user.id,
-        user_email:    user.email,
-        calories:      nutrition.calories,
-        fat_g:         nutrition.fat_g,
-        sodium_mg:     nutrition.sodium_mg,
-        sugar_g:       nutrition.sugar_g,
-      }])
-      .select()
-      .single()
+    // Credit the original creator: what Claude found, or an @handle in the link
+    const source_name = getCredit(source_url, typeof recipe.source_name === 'string' ? recipe.source_name : null)?.name ?? null
+
+    const row = {
+      title:         recipe.title,
+      description:   recipe.description,
+      prep_time:     recipe.prep_time,
+      cook_time:     recipe.cook_time,
+      servings:      recipe.servings,
+      difficulty:    recipe.difficulty,
+      ingredients:   recipe.ingredients,
+      steps:         recipe.steps,
+      tags:          recipe.tags,
+      technique_ids: technique_ids.length > 0 ? technique_ids : null,
+      source_url,
+      source_name,
+      photo_url,
+      user_id:       user.id,
+      user_email:    user.email,
+      calories:      nutrition.calories,
+      fat_g:         nutrition.fat_g,
+      sodium_mg:     nutrition.sodium_mg,
+      sugar_g:       nutrition.sugar_g,
+    }
+
+    let { data, error } = await supabase.from('recipes').insert([row]).select().single()
+
+    // If the source_name column hasn't been added in Supabase yet, save
+    // without it rather than failing the whole import.
+    if (error && /source_name/.test(error.message)) {
+      const { source_name: _omit, ...rowWithoutCredit } = row
+      void _omit
+      ;({ data, error } = await supabase.from('recipes').insert([rowWithoutCredit]).select().single())
+    }
 
     if (error) {
       console.error('Supabase error:', JSON.stringify(error))

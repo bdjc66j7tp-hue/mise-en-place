@@ -30,6 +30,8 @@ export default function EditRecipePage() {
   const [tagsText, setTagsText] = useState('')
   const [notes, setNotes] = useState('')
   const [sourceUrl, setSourceUrl] = useState('')
+  const [sourceName, setSourceName] = useState('')
+  const [hasSourceName, setHasSourceName] = useState(false) // column exists in Supabase
   const [visibility, setVisibility] = useState<'public' | 'private' | 'draft'>('public')
   const [spotifyUrl, setSpotifyUrl] = useState('')
   const [isFeatured, setIsFeatured] = useState(false)
@@ -84,6 +86,8 @@ export default function EditRecipePage() {
       setTagsText((recipe.tags ?? []).join(', '))
       setNotes(recipe.notes ?? '')
       setSourceUrl(recipe.source_url ?? '')
+      setSourceName(recipe.source_name ?? '')
+      setHasSourceName('source_name' in recipe)
       setSpotifyUrl(recipe.spotify_url ?? '')
       setVisibility(recipe.visibility ?? 'public')
       setIsFeatured(recipe.is_featured ?? false)
@@ -125,6 +129,9 @@ export default function EditRecipePage() {
       spotify_url: spotifyUrl.trim() || null,
       visibility,
       technique_ids: techniqueIds,
+    }
+    if (hasSourceName) {
+      updatePayload.source_name = sourceName.trim() || null
     }
     if (isAdmin) {
       updatePayload.is_featured = isFeatured
@@ -302,8 +309,17 @@ export default function EditRecipePage() {
           </div>
 
           <div style={cardStyle}>
-            <label style={labelStyle}>Source URL</label>
+            <label style={labelStyle}>Original post link</label>
             <input type="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} placeholder="https://" style={inputStyle} />
+            {hasSourceName && (
+              <>
+                <label style={{ ...labelStyle, marginTop: '16px' }}>Original creator</label>
+                <p style={{ fontSize: '12px', color: '#7A7468', marginTop: 0, marginBottom: '10px' }}>
+                  Who made this recipe — a name or @handle. Shown with a link to the original post.
+                </p>
+                <input type="text" value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="@creatorname or Jane Smith" style={inputStyle} />
+              </>
+            )}
           </div>
 
           <div style={cardStyle}>
