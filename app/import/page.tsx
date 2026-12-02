@@ -3,6 +3,7 @@
 
 import { useState, useRef } from 'react'
 import Link from 'next/link'
+import { detectSocialPlatform, PLATFORM_LABEL } from '@/lib/social'
 
 interface Recipe {
   id: string
@@ -15,6 +16,7 @@ interface Recipe {
   ingredients: string[]
   steps: string[]
   tags: string[]
+  photo_url?: string | null
 }
 
 type Mode = 'url' | 'text' | 'photo'
@@ -28,6 +30,9 @@ export default function ImportPage() {
   const [loading, setLoading] = useState(false)
   const [recipe, setRecipe] = useState<Recipe | null>(null)
   const [error, setError] = useState('')
+  const [caption, setCaption] = useState('')          // social posts: pasted caption
+  const [needsCaption, setNeedsCaption] = useState(false)
+  const [sourceLink, setSourceLink] = useState('')    // text mode: original post link
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function handlePhotoSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -65,9 +70,9 @@ export default function ImportPage() {
         const mediaType = photoFile.type || 'image/jpeg'
         body = { image: base64, imageMediaType: mediaType }
       } else if (mode === 'url') {
-        body = { url }
+        body = caption.trim() ? { url, text: caption.trim() } : { url }
       } else {
-        body = { text }
+        body = sourceLink.trim() ? { text, url: sourceLink.trim() } : { text }
       }
 
       const response = await fetch('/api/import-recipe', {
@@ -79,6 +84,7 @@ export default function ImportPage() {
       const data = await response.json()
       if (data.error) {
         setError(data.error)
+        if (data.needsCaption) setNeedsCaption(true)
       } else {
         setRecipe(data.recipe)
       }
@@ -87,6 +93,16 @@ export default function ImportPage() {
     }
 
     setLoading(false)
+  }
+
+  const socialPlatform = detectSocialPlatform(url)
+  const showCaptionBox = mode === 'url' && (!!socialPlatform || needsCaption)
+
+  const fieldStyle: React.CSSProperties = {
+    width: '100%', padding: '12px 16px', borderRadius: '10px',
+    border: '0.5px solid #E4DACB', fontSize: '13px', outline: 'none',
+    color: '#21201D', background: '#F3EDE4', boxSizing: 'border-box',
+    fontFamily: 'var(--font-montserrat), Arial, sans-serif', lineHeight: '1.6',
   }
 
   const tabs: { key: Mode; label: string }[] = [
@@ -105,7 +121,7 @@ export default function ImportPage() {
             Import a recipe
           </h1>
           <p style={{ fontSize: '13px', color: '#7A7468', marginBottom: '20px', lineHeight: '1.6' }}>
-            Paste a URL, paste the recipe text, or take a photo of a recipe card.
+            Paste a link from a recipe site, Instagram or TikTok, paste the recipe text, or take a photo of a recipe card.
           </p>
 
           {/* Mode tabs */}
@@ -113,7 +129,7 @@ export default function ImportPage() {
             {tabs.map(({ key, label }) => (
               <button
                 key={key}
-                onClick={() => { setMode(key); setError(''); setRecipe(null) }}
+                onClick={() => { setMode(key); setError(''); setRecipe(null); setNeedsCaption(false) }}
                 style={{
                   flex: 1, minWidth: 0, padding: '8px 6px', fontSize: '12px', border: 'none',
                   borderRadius: '8px', cursor: 'pointer',
@@ -136,9 +152,9 @@ export default function ImportPage() {
               <input
                 type="url"
                 required
-                placeholder="https://www.example.com/recipe..."
+                placeholder="https://www.example.com/recipe  ·  or an Instagram / TikTok post link"
                 value={url}
-                onChange={(e) => setUrl(e.target.value)}
+                onChange={(e) => { setUrl(e.target.value); setNeedsCaption(false) }}
                 style={{
                   width: '100%', padding: '12px 16px', borderRadius: '10px',
                   border: '0.5px solid #E4DACB', fontSize: '14px', outline: 'none',
@@ -146,6 +162,32 @@ export default function ImportPage() {
                   boxSizing: 'border-box'
                 }}
               />
+            )}
+
+            {/* Social post: caption box */}
+            {showCaptionBox && (
+              <div style={{ marginBottom: '12px' }}>
+                <div style={{ fontSize: '12px', color: '#5A564D', lineHeight: 1.6, marginBottom: '8px', background: '#F3EDE4', border: '0.5px solid #E4DACB', borderRadius: '10px', padding: '10px 14px' }}>
+                  {socialPlatform ? (
+                    <>
+                      <strong style={{ fontWeight: 500, color: '#21201D' }}>{PLATFORM_LABEL[socialPlatform]} post.</strong>{' '}
+                      {socialPlatform === 'tiktok'
+                        ? 'We\'ll read the caption from the link. If the recipe is only spoken in the video, type the ingredients and steps below.'
+                        : 'Social sites often block us from reading posts, so pasting the caption below gives the best result.'}
+                      {' '}The link is kept so the creator gets credit.
+                    </>
+                  ) : (
+                    'Paste the recipe text below — the link is kept so the creator gets credit.'
+                  )}
+                </div>
+                <textarea
+                  placeholder="Paste the post's caption here (optional but recommended) — emoji and hashtags are fine, we'll tidy it up."
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  rows={6}
+                  style={{ ...fieldStyle, resize: 'vertical', border: needsCaption && !caption.trim() ? '1px solid #B85C38' : fieldStyle.border }}
+                />
+              </div>
             )}
 
             {/* Text mode */}
@@ -163,6 +205,15 @@ export default function ImportPage() {
                   fontFamily: 'var(--font-montserrat), Arial, sans-serif', lineHeight: '1.6',
                   marginBottom: '12px', boxSizing: 'border-box'
                 }}
+              />
+            )}
+            {mode === 'text' && (
+              <input
+                type="url"
+                placeholder="Link to the original post (optional — so the creator gets credit)"
+                value={sourceLink}
+                onChange={(e) => setSourceLink(e.target.value)}
+                style={{ ...fieldStyle, fontSize: '13px', marginBottom: '12px' }}
               />
             )}
 
@@ -315,7 +366,7 @@ export default function ImportPage() {
                 <div>
                   <div style={{ fontSize: '13px', color: '#21201D', fontWeight: 500 }}>Recipe saved!</div>
                   <div style={{ fontSize: '12px', color: '#7A7468', marginTop: '2px' }}>
-                    {mode === 'photo' ? 'You can add a dish photo from the recipe page.' : 'Head to your recipes to view it.'}
+                    {!recipe.photo_url ? 'You can add a dish photo from the recipe page.' : 'Head to your recipes to view it.'}
                   </div>
                 </div>
                 <Link

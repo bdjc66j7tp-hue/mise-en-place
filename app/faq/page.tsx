@@ -15,9 +15,9 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     q: 'Can I import recipes from TikTok or Instagram?',
     a: (
       <>
-        Not reliably yet. TikTok in particular blocks the kind of automated fetch our importer uses, so pasting a TikTok link usually won’t work. Instagram is hit or miss depending on the post.
+        Yes. Paste the post&rsquo;s link into <Link href="/import" style={{ color: '#5C6B47', fontWeight: 500 }}>Import a recipe</Link>. TikTok links usually work on their own, because we can read the caption directly. Instagram often blocks automated reading, so when you paste an Instagram link a box appears for the caption &mdash; open the post, copy the caption (that&rsquo;s usually where the ingredients and steps live) and paste it in. Emoji and hashtags are fine; we tidy them up.
         <br /><br />
-        The reliable workaround: open the video/post, copy the caption text (that’s usually where the ingredients and steps live), then use <Link href="/import" style={{ color: '#5C6B47', fontWeight: 500 }}>Import a recipe</Link> and choose <strong>&ldquo;Paste recipe text&rdquo;</strong> instead of pasting the URL. That works regardless of platform.
+        Either way, the link to the original post is saved with the recipe so the creator always gets credit. If a recipe is only spoken in the video and not written in the caption, type out the ingredients and steps in the caption box and we&rsquo;ll format them for you.
       </>
     ),
   },

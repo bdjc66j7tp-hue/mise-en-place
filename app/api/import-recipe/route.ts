@@ -5,6 +5,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import FirecrawlApp from '@mendable/firecrawl-js'
 import { TECHNIQUES } from '@/lib/techniques'
+import { detectSocialPlatform, PLATFORM_LABEL, type SocialPlatform } from '@/lib/social'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY! })
@@ -84,6 +85,107 @@ const RECIPE_JSON_PROMPT =
   'ingredients and quantities given. If servings is missing or the recipe is too incomplete ' +
   'to estimate, set nutrition to null).'
 
+// ── Social media posts ───────────────────────────────────────────────────
+// Instagram/TikTok/etc. recipes live in the post caption, mixed in with emoji,
+// hashtags and chatter — and sometimes only in the video's audio. These extra
+// instructions tell Claude to pull out just the recipe, and to say so when the
+// caption doesn't actually contain one, so we can ask the user to paste it.
+const SOCIAL_PROMPT =
+  ' This text comes from a social media post (caption, page text and metadata), so it may ' +
+  'include emoji, hashtags, sponsor mentions, comments and other chatter — ignore everything ' +
+  'that is not the recipe. Write the steps in your own clear, concise words as a numbered ' +
+  'method. Also include a field creator: the name or @handle of the person who posted the ' +
+  'recipe if it appears, otherwise null. Set photo_url to null. If the text does not contain ' +
+  'at least a list of ingredients, return exactly {"incomplete": true} and nothing else.'
+
+const CAPTION_NEEDED = (platform: SocialPlatform) =>
+  `We couldn't find the full recipe in that ${PLATFORM_LABEL[platform]} post — it may be ` +
+  'private, or the recipe might only be spoken in the video. Open the post, copy the caption ' +
+  '(or type out the ingredients and steps), and paste it in the box below. We\'ll keep the ' +
+  'link so the creator still gets credit.'
+
+async function fetchWithTimeout(url: string, ms: number) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ms)
+  try {
+    return await fetch(url, { signal: controller.signal, headers: { 'User-Agent': 'MiseEnPlaceBot/1.0 (+https://www.miseenplacerecipes.com)' } })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// Best-effort fetch of a social post's caption. Returns null if nothing useful
+// could be read — the caller then asks the user to paste the caption.
+async function fetchSocialText(url: string, platform: SocialPlatform): Promise<string | null> {
+  const parts: string[] = []
+
+  // TikTok has a public oEmbed endpoint whose `title` is the full caption.
+  if (platform === 'tiktok') {
+    try {
+      const res = await fetchWithTimeout(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`, 8000)
+      if (res.ok) {
+        const data = await res.json() as { title?: string; author_name?: string; author_unique_id?: string }
+        if (data.author_unique_id || data.author_name) {
+          parts.push(`Posted by: ${data.author_unique_id ? '@' + data.author_unique_id : data.author_name}`)
+        }
+        if (data.title) parts.push(`Caption: ${data.title}`)
+      }
+    } catch (err) {
+      console.error('TikTok oEmbed error:', err)
+    }
+  }
+
+  // Everything else (and TikTok as a fallback): let Firecrawl try the page.
+  if (parts.length < 2) {
+    try {
+      const scraped = await firecrawl.scrapeUrl(url)
+      const meta = (scraped?.data?.metadata || {}) as Record<string, unknown>
+      const pick = (...keys: string[]) => keys.map((k) => meta[k]).find((v) => typeof v === 'string' && v.trim()) as string | undefined
+      const title = pick('ogTitle', 'og:title', 'title')
+      const description = pick('ogDescription', 'og:description', 'description')
+      const content = (scraped?.data?.markdown || scraped?.data?.content || '') as string
+      if (title) parts.push(`Title: ${title}`)
+      if (description) parts.push(`Description: ${description}`)
+      if (content.trim()) parts.push(`Page text: ${content.slice(0, 15000)}`)
+    } catch (err) {
+      console.error('Firecrawl (social) error:', err)
+    }
+  }
+
+  const text = parts.join('\n\n').trim()
+  return text.length > 40 ? text : null
+}
+
+// Run the standard extraction prompt over plain text.
+async function extractRecipeFromText(text: string, extraInstructions = ''): Promise<Record<string, unknown>> {
+  const message = await anthropic.messages.create({
+    model: 'claude-opus-4-5',
+    max_tokens: 2000,
+    messages: [{
+      role: 'user',
+      content: RECIPE_JSON_PROMPT + extraInstructions + ' Recipe: ' + text
+    }]
+  })
+  const content = message.content[0]
+  if (content.type !== 'text') throw new Error('Unexpected response type')
+  const cleaned = content.text.replace(/```json/g, '').replace(/```/g, '').trim()
+  return JSON.parse(cleaned)
+}
+
+function isIncomplete(recipe: Record<string, unknown>): boolean {
+  return recipe.incomplete === true ||
+    !Array.isArray(recipe.ingredients) || recipe.ingredients.length === 0
+}
+
+// Add a short credit line naming the original creator when we know it.
+function withCreatorCredit(recipe: Record<string, unknown>, platform: SocialPlatform) {
+  const creator = typeof recipe.creator === 'string' ? recipe.creator.trim() : ''
+  if (!creator) return
+  const credit = `Original recipe by ${creator} on ${PLATFORM_LABEL[platform]}.`
+  const desc = typeof recipe.description === 'string' ? recipe.description.trim() : ''
+  recipe.description = desc ? `${desc} ${credit}` : credit
+}
+
 export async function POST(request: NextRequest) {
   try {
     const cookieStore = await cookies()
@@ -116,7 +218,8 @@ export async function POST(request: NextRequest) {
 
     let recipe: Record<string, unknown>
     let photo_url: string | null = null
-    const source_url = url || null
+    const source_url = typeof url === 'string' && url.trim() ? url.trim() : null
+    const platform = detectSocialPlatform(source_url)
 
     // -------------------------------------------------------------------------
     // Mode 1: Image (camera / photo of recipe card)
@@ -155,9 +258,47 @@ export async function POST(request: NextRequest) {
     }
 
     // -------------------------------------------------------------------------
-    // Mode 2: URL — Firecrawl scrape + Claude text extraction
+    // Mode 2a: Pasted text / caption (optionally with the original post's link,
+    // which is kept as source_url so the creator is credited)
     // -------------------------------------------------------------------------
-    else if (url) {
+    else if (text) {
+      recipe = await extractRecipeFromText(text, platform ? SOCIAL_PROMPT : '')
+      if (platform) {
+        if (isIncomplete(recipe)) {
+          return NextResponse.json(
+            { error: CAPTION_NEEDED(platform) + ' (The text you pasted doesn\'t seem to include the ingredients yet.)', needsCaption: true, platform },
+            { status: 422 }
+          )
+        }
+        withCreatorCredit(recipe, platform)
+      }
+      photo_url = null
+    }
+
+    // -------------------------------------------------------------------------
+    // Mode 2b: Social media link (Instagram, TikTok, ...) — read the caption.
+    // If the recipe isn't in it, ask the user to paste the caption instead.
+    // Photos aren't taken from social posts: their image links expire within
+    // days and the photo belongs to the creator. Users can add one afterwards.
+    // -------------------------------------------------------------------------
+    else if (platform && source_url) {
+      const socialText = await fetchSocialText(source_url, platform)
+      if (!socialText) {
+        return NextResponse.json({ error: CAPTION_NEEDED(platform), needsCaption: true, platform }, { status: 422 })
+      }
+      recipe = await extractRecipeFromText(socialText, SOCIAL_PROMPT)
+      if (isIncomplete(recipe)) {
+        return NextResponse.json({ error: CAPTION_NEEDED(platform), needsCaption: true, platform }, { status: 422 })
+      }
+      withCreatorCredit(recipe, platform)
+      photo_url = null
+    }
+
+    // -------------------------------------------------------------------------
+    // Mode 2c: Recipe website URL — Firecrawl scrape + Claude text extraction
+    // (the guard at the top guarantees url is set if we reach here)
+    // -------------------------------------------------------------------------
+    else {
       let recipeText = ''
       try {
         const scraped = await firecrawl.scrapeUrl(url)
@@ -207,25 +348,6 @@ export async function POST(request: NextRequest) {
       recipe = parsed
     }
 
-    // -------------------------------------------------------------------------
-    // Mode 3: Pasted text
-    // -------------------------------------------------------------------------
-    else {
-      const message = await anthropic.messages.create({
-        model: 'claude-opus-4-5',
-        max_tokens: 2000,
-        messages: [{
-          role: 'user',
-          content: RECIPE_JSON_PROMPT + ' Recipe: ' + text
-        }]
-      })
-
-      const content = message.content[0]
-      if (content.type !== 'text') throw new Error('Unexpected response type')
-      const cleaned = content.text.replace(/```json/g, '').replace(/```/g, '').trim()
-      recipe = JSON.parse(cleaned)
-      photo_url = null
-    }
 
     // -------------------------------------------------------------------------
     // Auto-match techniques from the recipe's steps + ingredients
