@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import AdminCreditBackfill from '@/components/AdminCreditBackfill'
 
 interface WaitlistEntry {
   id: number
@@ -123,6 +124,8 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+
+        <AdminCreditBackfill />
 
         <div style={{ background: '#3B6D11', borderRadius: '12px', border: '0.5px solid #639922', overflow: 'hidden' }}>
           <div style={{ padding: '16px 20px', borderBottom: '0.5px solid #27500A', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

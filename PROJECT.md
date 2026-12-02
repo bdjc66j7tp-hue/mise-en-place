@@ -323,3 +323,12 @@ supabase/
 - "Paste recipe text" tab now has an optional "Link to the original post" field — previously pasted-text imports saved no `source_url` at all.
 - Photos are **not** taken from social posts (CDN links expire; photo belongs to the creator) — users add one from the recipe page.
 - Untested against live Instagram/TikTok from the dev sandbox (no outbound access) — test with a few real posts after deploy.
+
+**Creator credit** (same day, `lib/credit.ts`, migration `0002_source_name.sql`)
+- New nullable column `recipes.source_name` — the original creator (person's name or @handle). **Must be added in Supabase before deploying** (`alter table public.recipes add column if not exists source_name text;`). The importer and editor tolerate it missing, and gallery/Showcase/detail use `select('*')`, so nothing breaks if it isn't there — credit just shows the site instead of the name.
+- Importer asks Claude for `source_name` on every import type (blog author, social @handle); falls back to an @handle in the link (TikTok `/@x/`, Instagram `/x/reel/`). Replaces the earlier "append credit to description" approach.
+- Recipe page: "Original recipe by **@x** on **Instagram** ↗" linked line directly under the "Added by <member>" byline (byline now always reads "Added by"). Bottom "View the original recipe…" link kept. `getCredit()` also rejects non-http(s) source URLs (previously rendered raw, and an invalid URL would crash the page via `new URL()`).
+- Gallery + homepage Showcase cards: "↗ by @x · Instagram". Showcase member line reads "Added by <name>".
+- Edit page: "Original creator" field (only shown once the column exists); "Source URL" relabelled "Original post link".
+- Backfill for older recipes: `/admin` → "Fill in creator names" (`POST /api/admin/backfill-credits`, requires a signed-in user with `profiles.is_admin`). No AI — @handle from link, TikTok oEmbed, schema.org Recipe `author`, `<meta name=author>`. Lists recipes it couldn't credit with links to their edit pages. Updates go through RLS, so recipes owned by other members may be reported as not updatable.
+- **Security note (pre-existing, not fixed):** `/admin`'s password gate is a hardcoded client-side check (visible in the JS bundle). The backfill route checks `is_admin` server-side so it's safe, but the waitlist view itself is effectively public to anyone who reads the bundle.

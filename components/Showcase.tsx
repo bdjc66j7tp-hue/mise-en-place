@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
+import { getCredit } from '@/lib/credit'
 
 interface RecipeRow {
   id: string
@@ -8,6 +9,7 @@ interface RecipeRow {
   photo_url: string | null
   tags: string[] | null
   source_url: string | null
+  source_name?: string | null
   servings: number | null
   prep_time: string | null
   cook_time: string | null
@@ -30,7 +32,7 @@ export default async function Showcase() {
 
   const { data: recipeRows } = await supabase
     .from('recipes')
-    .select('id, title, photo_url, tags, source_url, servings, prep_time, cook_time, user_id, is_featured')
+    .select('*') // '*' so this keeps working whether or not newer columns (source_name) exist yet
     .eq('visibility', 'public')
     .order('is_featured', { ascending: false })
     .order('created_at', { ascending: false })
@@ -52,11 +54,6 @@ export default async function Showcase() {
     return name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
   }
 
-  function sourceDomain(url: string | null) {
-    if (!url) return null
-    try { return new URL(url).hostname.replace('www.', '') } catch { return null }
-  }
-
   return (
     <section style={{ background: 'white', padding: '60px 40px', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
@@ -73,7 +70,7 @@ export default async function Showcase() {
           {recipes.map((r) => {
             const author = authorMap.get(r.user_id)
             const authorName = author?.is_public ? author.display_name : null
-            const domain = sourceDomain(r.source_url)
+            const credit = getCredit(r.source_url, r.source_name)
             const tag = r.tags && r.tags.length > 0 ? r.tags[0] : null
             return (
               <Link key={r.id} href={`/recipes/${r.id}`} style={{ textDecoration: 'none' }}>
@@ -93,15 +90,17 @@ export default async function Showcase() {
                     <div style={{ fontSize: '10px', color: '#9A9488', marginTop: '2px' }}>
                       {[r.prep_time && `Prep ${r.prep_time}`, r.servings && `Serves ${r.servings}`].filter(Boolean).join(' · ')}
                     </div>
-                    {domain && (
-                      <div style={{ fontSize: '10px', color: '#B85C38', marginTop: '3px' }}>↗ {domain}</div>
+                    {credit && (
+                      <div style={{ fontSize: '10px', color: '#B85C38', marginTop: '3px' }}>
+                        ↗ {credit.name ? `by ${credit.name} · ${credit.site}` : credit.site}
+                      </div>
                     )}
                     {authorName && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '5px', paddingTop: '5px', borderTop: '0.5px solid #F3EDE4' }}>
                         <div style={{ width: '16px', height: '16px', borderRadius: '50%', background: '#5C6B47', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', color: 'white', fontWeight: '500' }}>
                           {initials(authorName)}
                         </div>
-                        <span style={{ fontSize: '10px', color: '#9A9488' }}>{authorName}</span>
+                        <span style={{ fontSize: '10px', color: '#9A9488' }}>Added by {authorName}</span>
                       </div>
                     )}
                   </div>

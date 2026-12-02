@@ -7,6 +7,7 @@ import { convertToMetric, convertTempToMetric } from '@/lib/units'
 import TechniqueGallery from '@/components/TechniqueGallery'
 import Comments from '@/components/Comments'
 import FavoriteButton from '@/components/FavoriteButton'
+import { getCredit } from '@/lib/credit'
 
 type Recipe = {
   id: string
@@ -21,6 +22,7 @@ type Recipe = {
   tags: string[] | null
   notes: string | null
   source_url: string | null
+  source_name?: string | null
   photo_url: string | null
   spotify_url: string | null
   technique_ids: string[] | null
@@ -52,6 +54,7 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
   const [draft, setDraft] = useState(String(originalServings || ''))
   const [metric, setMetric] = useState(false)
 
+  const credit = getCredit(recipe.source_url, recipe.source_name)
   const factor = originalServings > 0 ? servings / originalServings : 1
   const ingredients = recipe.ingredients ?? []
   const scaled = scaleIngredients(ingredients, factor)
@@ -136,7 +139,7 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
 
           {/* Author byline */}
           {authorProfile?.display_name && (
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: credit ? '10px' : '20px' }}>
               <Link
                 href={`/cook/${recipe.user_id}`}
                 style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
@@ -157,12 +160,29 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
                   </div>
                 )}
                 <span style={{ fontSize: '12px', color: '#DCE0D2' }}>
-                  by <span style={{ color: '#F3EDE4', fontWeight: 500 }}>{authorProfile.display_name}</span>
+                  Added by <span style={{ color: '#F3EDE4', fontWeight: 500 }}>{authorProfile.display_name}</span>
                 </span>
               </Link>
             </div>
           )}
 
+          {/* Original creator credit — always linked to the original post */}
+          {credit && (
+            <a
+              href={credit.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#DCE0D2', textDecoration: 'none', marginBottom: '20px' }}
+            >
+              <span>
+                Original recipe {credit.name ? <>by <span style={{ color: '#C99A3D', fontWeight: 500 }}>{credit.name}</span> on </> : 'from '}
+                <span style={{ color: '#C99A3D', fontWeight: 500, textDecoration: 'underline', textUnderlineOffset: '3px' }}>{credit.site}</span>
+              </span>
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M1 11L11 1M7.5 1H11v3.5" stroke="#C99A3D" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+          )}
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <div style={{ background: '#4A5639', borderRadius: '10px', padding: '10px 16px', border: '0.5px solid #6E7D5A' }}>
               <div style={{ fontSize: '9px', color: '#DCE0D2', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '3px' }}>Prep</div>
@@ -303,13 +323,13 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
           </div>
         )}
 
-        {recipe.source_url && (
+        {credit && (
           <div style={{ background: '#F3EDE4', borderRadius: '10px', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path d="M1 11L11 1M7.5 1H11v3.5" stroke="#5C6B47" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <a href={recipe.source_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#5C6B47', textDecoration: 'none' }}>
-              View original recipe — {new URL(recipe.source_url).hostname.replace('www.', '')}
+            <a href={credit.href} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#5C6B47', textDecoration: 'none' }}>
+              View the original recipe{credit.name ? <> by <strong style={{ fontWeight: 500 }}>{credit.name}</strong></> : ''} on {credit.site}
             </a>
           </div>
         )}
