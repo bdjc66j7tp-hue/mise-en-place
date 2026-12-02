@@ -4,7 +4,7 @@
 **Domain:** miseenplacerecipes.com — **live** on Vercel (Production). DNS at Namecheap: A record `@` → `216.198.79.1`, CNAME `www` → domain-specific Vercel value (check Vercel's Domains page for the current one if it ever needs re-adding — it issues a unique per-domain CNAME target, not the generic `cname.vercel-dns.com`).  
 **Note:** misoenplace.app was purchased earlier by mistake (typo). It's kept (owned through the year) and set up as a 308 redirect to miseenplacerecipes.com via Vercel's domain redirect feature — not removed, just forwards traffic.  
 **Stack:** Next.js 16 · React 19 · Tailwind CSS v4 · Supabase · Anthropic Claude API  
-**Last updated:** September 8, 2026 (branded Supabase auth emails + import page rebrand fix, deployed to production)
+**Last updated:** December 2, 2026 (recipe gallery search/filters + Instagram/TikTok import)
 
 ---
 
@@ -299,7 +299,27 @@ supabase/
    - Ricardo Cuisine (ricardocuisine.com) — lowest priority
 
 6. **Next feature batch (agreed on, not started):**
-   - **Search/filter** on the recipe gallery — by tag, technique, difficulty. Getting more important as the recipe count grows (35+ already).
+   - ~~**Search/filter** on the recipe gallery~~ — **done Dec 2, 2026** (see Session: Dec 2 below).
    - **Shopping list generator** — add one or more recipes to a consolidated ingredient list (merge duplicates). Builds on existing scaling/ingredients logic.
    - **"I made this"** — a mark distinct from favoriting, to track recipes actually cooked (vs. just saved). Possible future "cooking streak" feature.
    - **Star ratings** — separate from comments, to help surface the best recipes.
+
+
+---
+
+## Session: Dec 2, 2026 — Search/filters + social import
+
+**Recipe gallery search & filters** (`components/RecipeGallery.tsx`, `lib/time.ts`, `app/recipes/page.tsx`)
+- `/recipes` page now fetches recipes server-side and hands them to the client `RecipeGallery`, which filters in the browser (instant as you type).
+- Search matches every word across title, description, tags and **ingredients** ("chicken lemon" → recipes containing both).
+- Filters: total time (≤30 min / ≤1 hr, from `prep_time` + `cook_time` parsed by `lib/time.ts`; unknown times are excluded when a time filter is on), difficulty, tags (top 12 by frequency, "+N more" expands, multi-select = AND), and "Saved only" for signed-in users.
+- If the recipe count gets into the hundreds, move filtering into the Supabase query.
+
+**Instagram / TikTok import** (`lib/social.ts`, `app/api/import-recipe/route.ts`, `app/import/page.tsx`, FAQ)
+- Social links (Instagram, TikTok, Facebook, YouTube, Pinterest) are detected and handled separately from recipe blogs.
+- TikTok: caption read via TikTok's public oEmbed endpoint. Others: Firecrawl best-effort (title/description/page text).
+- Claude gets extra instructions for captions: ignore emoji/hashtags/chatter, rewrite steps in its own words, return `creator`, and return `{"incomplete": true}` if no ingredient list. A known creator is appended to the description ("Original recipe by @x on TikTok.").
+- If the recipe can't be read, API returns 422 `{ needsCaption: true, platform }` and the import page highlights a caption box. URL + caption are sent together so `source_url` is still saved.
+- "Paste recipe text" tab now has an optional "Link to the original post" field — previously pasted-text imports saved no `source_url` at all.
+- Photos are **not** taken from social posts (CDN links expire; photo belongs to the creator) — users add one from the recipe page.
+- Untested against live Instagram/TikTok from the dev sandbox (no outbound access) — test with a few real posts after deploy.
