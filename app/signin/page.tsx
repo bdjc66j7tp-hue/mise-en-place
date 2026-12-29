@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase-browser'
 
 function SignInForm() {
@@ -123,6 +124,12 @@ function SignInForm() {
             </form>
 
             {error && <div style={{ fontSize: '12px', color: '#B33', marginTop: '12px', textAlign: 'center' }}>{error}</div>}
+
+            <p style={{ fontSize: '11px', color: '#7A7468', marginTop: '16px', textAlign: 'center', lineHeight: 1.6 }}>
+              By continuing you agree to our{' '}
+              <Link href="/terms" style={{ color: '#5C6B47' }}>terms</Link> and{' '}
+              <Link href="/privacy" style={{ color: '#5C6B47' }}>privacy policy</Link>.
+            </p>
           </>
         )}
       </div>

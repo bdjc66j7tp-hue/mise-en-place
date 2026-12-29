@@ -2,7 +2,7 @@
 import Link from 'next/link'
 
 export const metadata = {
-  title: 'FAQ | Mise en Place',
+  title: 'FAQ',
   description: 'Answers to common questions about importing recipes, techniques, pricing, and more.',
 }
 

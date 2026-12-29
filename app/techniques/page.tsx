@@ -4,7 +4,7 @@ import TechniqueGallery from '@/components/TechniqueGallery'
 import VideoTipsSection from '@/components/VideoTipsSection'
 
 export const metadata = {
-  title: 'Culinary Techniques | Mise en Place',
+  title: 'Culinary techniques',
   description:
     'Every cooking technique used across Mise en Place recipes, explained plainly — searing vs. sweating, braising vs. stewing, and everything in between.',
 }
