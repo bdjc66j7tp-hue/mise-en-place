@@ -36,6 +36,9 @@ type TimeFilter = 'any' | '30' | '60'
 
 const TAG_LIMIT = 12
 
+// Cards shown at first, and added each time "Show more" is tapped.
+const PAGE_SIZE = 24
+
 // Lower-case, strip accents, so "sauté" matches "saute"
 function normalise(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -52,6 +55,7 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
   const [time, setTime] = useState<TimeFilter>('any')
   const [savedOnly, setSavedOnly] = useState(false)
   const [showAllTags, setShowAllTags] = useState(false)
+  const [shown, setShown] = useState(PAGE_SIZE)
 
   const favorited = useMemo(() => new Set(favoritedIds), [favoritedIds])
 
@@ -97,6 +101,15 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
       return true
     }).map((r) => r.recipe)
   }, [indexed, query, selectedTags, difficulty, time, savedOnly, favorited])
+
+  // Start back at the first page whenever the search or filters change.
+  const filterKey = [query, selectedTags.join('|'), difficulty, time, savedOnly].join('~')
+  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
+  if (filterKey !== lastFilterKey) {
+    setLastFilterKey(filterKey)
+    setShown(PAGE_SIZE)
+  }
+  const visibleResults = results.slice(0, shown)
 
   const filtersActive = !!query.trim() || selectedTags.length > 0 || !!difficulty || time !== 'any' || savedOnly
 
@@ -228,7 +241,7 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
       {/* ── Grid ─────────────────────────────────────────── */}
       {results.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '20px' }}>
-          {results.map((recipe) => (
+          {visibleResults.map((recipe) => (
             <RecipeCard
               key={recipe.id}
               recipe={recipe}
@@ -236,6 +249,17 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
               userId={userId}
             />
           ))}
+        </div>
+      )}
+
+      {results.length > shown && (
+        <div style={{ textAlign: 'center', marginTop: '28px' }}>
+          <button
+            onClick={() => setShown((n) => n + PAGE_SIZE)}
+            style={{ background: 'white', color: '#5C6B47', border: '0.5px solid #C9C4B8', borderRadius: '8px', padding: '11px 22px', fontSize: '13px', fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}
+          >
+            Show more recipes ({results.length - shown} more)
+          </button>
         </div>
       )}
     </div>
@@ -303,6 +327,8 @@ function RecipeCard({ recipe, favorited, userId }: { recipe: GalleryRecipe; favo
             <img
               src={recipe.photo_url!}
               alt={recipe.title}
+              loading="lazy"
+              decoding="async"
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           ) : (

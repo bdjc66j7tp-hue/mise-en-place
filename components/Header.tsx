@@ -42,7 +42,7 @@ router.push('/')
 router.refresh()
   }
 return (
-<div style={{ background: '#5C6B47', padding: '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+<div className="no-print" style={{ background: '#5C6B47', padding: '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
 <Link href="/" style={{ textDecoration: 'none' }}>
 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
 <LogoMark size={32} mode="dark" />

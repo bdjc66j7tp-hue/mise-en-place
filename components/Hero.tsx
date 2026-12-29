@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -60,33 +61,12 @@ export default function Hero() {
           </button>
         </form>
 
-      <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: '6px',
-          background: '#E4DACB', borderRadius: '20px', padding: '5px 14px',
-          marginBottom: '12px', border: '0.5px solid #D6C9AF'
-        }}>
-          <span style={{ fontSize: '11px', color: '#5C6B47', fontWeight: '500' }}>
-            Coming soon to iOS & Android
-          </span>
-        </div>
-      <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginBottom: '12px' }}>
-          <div style={{
-            background: '#E4DACB', color: '#5C6B47', borderRadius: '8px',
-            padding: '7px 14px', fontSize: '11px', opacity: 0.8,
-            display: 'flex', alignItems: 'center', gap: '6px',
-            border: '0.5px solid #D6C9AF'
-          }}>
-            App Store <span style={{ fontSize: '9px', opacity: 0.8 }}>· Soon</span>
-          </div>
-          <div style={{
-            background: '#E4DACB', color: '#5C6B47', borderRadius: '8px',
-            padding: '7px 14px', fontSize: '11px', opacity: 0.8,
-            display: 'flex', alignItems: 'center', gap: '6px',
-            border: '0.5px solid #D6C9AF'
-          }}>
-            Google Play <span style={{ fontSize: '9px', opacity: 0.8 }}>· Soon</span>
-          </div>
-        </div>
+      {/* App Store / Google Play "coming soon" badges removed until the app exists. */}
+        <p style={{ marginBottom: '12px' }}>
+          <Link href="/recipes" style={{ fontSize: '13px', color: '#5C6B47', fontWeight: 500 }}>
+            Or browse the recipe gallery &rarr;
+          </Link>
+        </p>
         <p style={{ fontSize: '11px', color: '#C99A3D' }}>
           Free during beta
         </p>

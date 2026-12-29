@@ -7,6 +7,7 @@ import { convertToMetric, convertTempToMetric } from '@/lib/units'
 import TechniqueGallery from '@/components/TechniqueGallery'
 import Comments from '@/components/Comments'
 import FavoriteButton from '@/components/FavoriteButton'
+import ShareButtons from '@/components/ShareButtons'
 import { getCredit } from '@/lib/credit'
 
 type Recipe = {
@@ -126,8 +127,9 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px', marginBottom: '8px' }}>
             <h1 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: '32px', color: '#F3EDE4', fontWeight: 400, lineHeight: 1.2, margin: 0, flex: 1 }}>{recipe.title}</h1>
-            <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+            <div className="no-print" style={{ display: 'flex', gap: '8px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <FavoriteButton recipeId={recipe.id} initialFavorited={initialFavorited} userId={userId} variant="detail" />
+              <ShareButtons title={recipe.title} creditName={credit?.name ?? credit?.site ?? null} />
               {isOwner && (
                 <Link href={`/recipes/${recipe.id}/edit`} style={{ textDecoration: 'none' }}>
                   <div style={{ background: '#5C6B47', color: '#F3EDE4', padding: '8px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 500, border: '0.5px solid #4A5639' }}>Edit</div>
@@ -237,7 +239,7 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
 
       <div style={{ maxWidth: '680px', margin: '0 auto', padding: '32px 24px' }}>
         {spotifyEmbedUrl && (
-          <div style={{ marginBottom: '16px' }}>
+          <div className="no-print" style={{ marginBottom: '16px' }}>
             <div style={{ fontSize: '11px', color: '#7A7468', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 500, marginBottom: '8px' }}>
               Play while you cook
             </div>
@@ -309,7 +311,7 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
         )}
 
         {techniqueIds.length > 0 && (
-          <div style={{ background: 'white', borderRadius: '14px', padding: '24px', border: '0.5px solid #E4DACB', marginBottom: '16px' }}>
+          <div className="no-print" style={{ background: 'white', borderRadius: '14px', padding: '24px', border: '0.5px solid #E4DACB', marginBottom: '16px' }}>
             <h2 style={{ fontSize: '13px', fontWeight: 500, color: '#21201D', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '16px' }}>Techniques used</h2>
             <p style={{ fontSize: '12px', color: '#7A7468', marginTop: 0, marginBottom: '16px' }}>Tap a technique to see what it means.</p>
             <TechniqueGallery selectable={false} filterIds={techniqueIds} />
@@ -334,7 +336,9 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
           </div>
         )}
 
-        <Comments recipeId={recipe.id} userId={userId} />
+        <div className="no-print">
+          <Comments recipeId={recipe.id} userId={userId} />
+        </div>
       </div>
     </div>
   )

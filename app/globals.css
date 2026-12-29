@@ -37,3 +37,20 @@ body {
     white-space: normal;
   }
 }
+
+/* Printing a recipe: just the recipe, credit link included, on white paper. */
+@media print {
+  .no-print, nav, footer, iframe {
+    display: none !important;
+  }
+  body, body * {
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 10px;
+    word-break: break-all;
+  }
+}

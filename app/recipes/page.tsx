@@ -40,7 +40,8 @@ export default async function RecipesPage() {
 
   const { data: recipes, error } = await supabase
     .from('recipes')
-    .select('*')
+    // Only the fields the gallery cards and search need (not steps, notes, etc.)
+    .select('id, title, description, prep_time, cook_time, servings, difficulty, tags, ingredients, photo_url, source_url, source_name, created_at')
     .eq('visibility', 'public')
     .order('created_at', { ascending: false })
 

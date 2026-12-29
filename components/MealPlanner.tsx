@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import type { MealSuggestion } from '@/app/api/meal-planner/route'
@@ -172,7 +172,11 @@ function SuggestionCard({ s }: { s: MealSuggestion }) {
 const SAVED_PER_PAGE = 6
 
 export default function MealPlanner() {
-  const [open, setOpen]               = useState(true)
+  // Starts folded up so phones see recipes first; opens on wider screens.
+  const [open, setOpen]               = useState(false)
+  useEffect(() => {
+    if (window.matchMedia('(min-width: 720px)').matches) setOpen(true)
+  }, [])
   const [ingredients, setIngredients] = useState('')
   const [dietaryPrefs, setDietaryPrefs] = useState<string[]>([])
   const [state, setState]             = useState<State>('idle')
