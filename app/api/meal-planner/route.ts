@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { checkUsage, recordUsage } from '@/lib/usage'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -119,6 +120,14 @@ export async function POST(request: NextRequest) {
     )
 
     const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Sign in to use the meal planner — it’s free.' }, { status: 401 })
+    }
+
+    const usage = await checkUsage(supabase, user.id, 'meal_planner')
+    if (!usage.allowed) {
+      return NextResponse.json({ error: usage.message }, { status: 429 })
+    }
 
     const body = await request.json()
     const rawIngredients: string = body.ingredients ?? ''
@@ -184,6 +193,7 @@ export async function POST(request: NextRequest) {
     // Independent of saved matches — always a full 2×3 grid
     const claudePrompt = buildClaudePrompt(userIngredients, dietaryPrefs, 6, [])
 
+    await recordUsage(supabase, user.id, 'meal_planner')
     const message = await anthropic.messages.create({
       model:      'claude-haiku-4-5-20251001',
       max_tokens: 1600,

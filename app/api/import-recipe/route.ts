@@ -7,9 +7,31 @@ import FirecrawlApp from '@mendable/firecrawl-js'
 import { TECHNIQUES } from '@/lib/techniques'
 import { detectSocialPlatform, PLATFORM_LABEL, type SocialPlatform } from '@/lib/social'
 import { getCredit } from '@/lib/credit'
+import { checkUsage, recordUsage } from '@/lib/usage'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY! })
+
+// Imports can wait on Firecrawl's queue when several run at once.
+export const maxDuration = 60
+
+// Firecrawl fails or times out when too many pages are scraped at once on
+// our plan. Retry a couple of times with a short pause instead of failing.
+async function scrapeWithRetry(url: string, attempts = 3) {
+  let lastErr: unknown
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const scraped = await firecrawl.scrapeUrl(url)
+      const ok = scraped && (scraped as { success?: boolean }).success !== false
+      if (ok) return scraped
+      lastErr = new Error((scraped as { error?: string })?.error || 'Firecrawl returned no page')
+    } catch (err) {
+      lastErr = err
+    }
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, 3000 * (i + 1)))
+  }
+  throw lastErr
+}
 
 // ── Technique auto-matching ──────────────────────────────────
 // Scans recipe steps + ingredients for technique name/id keywords.
@@ -142,7 +164,7 @@ async function fetchSocialText(url: string, platform: SocialPlatform): Promise<s
   // Everything else (and TikTok as a fallback): let Firecrawl try the page.
   if (parts.length < 2) {
     try {
-      const scraped = await firecrawl.scrapeUrl(url)
+      const scraped = await scrapeWithRetry(url)
       const meta = (scraped?.data?.metadata || {}) as Record<string, unknown>
       const pick = (...keys: string[]) => keys.map((k) => meta[k]).find((v) => typeof v === 'string' && v.trim()) as string | undefined
       const title = pick('ogTitle', 'og:title', 'title')
@@ -204,6 +226,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'You must be signed in to import recipes' }, { status: 401 })
     }
 
+    const usage = await checkUsage(supabase, user.id, 'import')
+    if (!usage.allowed) {
+      return NextResponse.json({ error: usage.message }, { status: 429 })
+    }
+
     const body = await request.json()
     const { text, url, image, imageMediaType } = body
 
@@ -215,6 +242,22 @@ export async function POST(request: NextRequest) {
     let photo_url: string | null = null
     const source_url = typeof url === 'string' && url.trim() ? url.trim() : null
     const platform = detectSocialPlatform(source_url)
+
+    // Already imported this exact link? Return that recipe instead of a duplicate.
+    if (source_url && !image) {
+      const { data: existing } = await supabase
+        .from('recipes')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('source_url', source_url)
+        .limit(1)
+        .maybeSingle()
+      if (existing) {
+        return NextResponse.json({ recipe: existing, alreadyImported: true })
+      }
+    }
+
+    await recordUsage(supabase, user.id, 'import')
 
     // -------------------------------------------------------------------------
     // Mode 1: Image (camera / photo of recipe card)
@@ -294,7 +337,7 @@ export async function POST(request: NextRequest) {
     else {
       let recipeText = ''
       try {
-        const scraped = await firecrawl.scrapeUrl(url)
+        const scraped = await scrapeWithRetry(url)
         const pageContent = scraped?.data?.content || scraped?.data?.markdown || null
         if (!pageContent) {
           return NextResponse.json(
