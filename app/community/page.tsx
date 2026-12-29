@@ -1,6 +1,12 @@
+import type { Metadata } from 'next'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import CommunityPage, { type RecentRecipe, type RecentComment, type NewMember } from '@/components/CommunityPage'
+
+export const metadata: Metadata = {
+  title: 'Community',
+  description: 'See what home cooks are saving, cooking and talking about on Mise en Place.',
+}
 
 export const dynamic = 'force-dynamic'
 

@@ -1,8 +1,14 @@
+import type { Metadata } from 'next'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import MealPlanner from '@/components/MealPlanner'
 import RecipeGallery, { type GalleryRecipe } from '@/components/RecipeGallery'
+
+export const metadata: Metadata = {
+  title: 'Recipe gallery',
+  description: 'Browse recipes from cooks around the world — mains, soups, vegan, pasta and desserts — each credited and linked to the original creator.',
+}
 
 export const dynamic = 'force-dynamic'
 
