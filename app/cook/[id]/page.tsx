@@ -2,12 +2,21 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import ProfileTabs from '@/components/ProfileTabs'
+import ProfileTabs, { type ProfileTab } from '@/components/ProfileTabs'
 
 export const dynamic = 'force-dynamic'
 
-export default async function ProfilePage({ params }: { params: Promise<{ id: string }> }) {
+const PAGE_SIZE = 24
+
+export default async function ProfilePage({ params, searchParams }: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { id } = await params
+  const sp = await searchParams
+  const tabParam = (Array.isArray(sp.tab) ? sp.tab[0] : sp.tab) ?? 'added'
+  const pageParam = parseInt((Array.isArray(sp.page) ? sp.page[0] : sp.page) ?? '1', 10)
+  const page = Number.isFinite(pageParam) && pageParam > 0 ? Math.min(pageParam, 10000) : 1
 
   const cookieStore = await cookies()
   const supabase = createServerClient(
@@ -61,30 +70,52 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
     )
   }
 
-  const { data: recipes } = await supabase
-    .from('recipes')
-    .select('*')
-    .eq('user_id', id)
-    .neq('visibility', isOwnProfile ? '__never__' : 'draft')
-    .order('created_at', { ascending: false })
+  // Only the owner sees the Drafts and Saved tabs.
+  const tab: ProfileTab =
+    isOwnProfile && (tabParam === 'drafts' || tabParam === 'saved') ? tabParam : 'added'
+  const from = (page - 1) * PAGE_SIZE
+  const to = from + PAGE_SIZE - 1
 
-  // Recipes this profile has hearted/saved from other cooks — only surfaced
-  // on your own profile (favorites are treated as personal, like a reading list).
-  type SavedRecipe = { id: string; title: string; photo_url: string | null; visibility?: string }
-  let savedRecipes: SavedRecipe[] | null = null
-  if (isOwnProfile) {
+  // Counts for the tab labels (counted in the database, no rows sent).
+  const countOf = (visibility: 'draft' | 'not-draft') => {
+    const q = supabase.from('recipes').select('id', { count: 'exact', head: true }).eq('user_id', id)
+    return visibility === 'draft' ? q.eq('visibility', 'draft') : q.neq('visibility', 'draft')
+  }
+  const [{ count: addedCount }, draftsRes, savedRes] = await Promise.all([
+    countOf('not-draft'),
+    isOwnProfile ? countOf('draft') : Promise.resolve({ count: null }),
+    isOwnProfile
+      ? supabase.from('favorites').select('recipe_id', { count: 'exact', head: true }).eq('user_id', id)
+      : Promise.resolve({ count: null }),
+  ])
+
+  // Just the page of recipes for the open tab, newest first. Publishing a draft
+  // doesn't change when it was added, so it lands in its original spot in Added.
+  type CardRecipe = { id: string; title: string; photo_url: string | null; visibility?: string }
+  let recipes: CardRecipe[] = []
+  if (tab === 'saved') {
     const { data: favorites } = await supabase
       .from('favorites')
       .select('recipe_id, recipes(id, title, photo_url, visibility)')
       .eq('user_id', id)
       .order('created_at', { ascending: false })
-
-    savedRecipes = (favorites ?? [])
-      .map((f): SavedRecipe | null => {
+      .range(from, to)
+    recipes = (favorites ?? [])
+      .map((f): CardRecipe | null => {
         const r = Array.isArray(f.recipes) ? f.recipes[0] : f.recipes
         return r ? { id: r.id, title: r.title, photo_url: r.photo_url, visibility: r.visibility } : null
       })
-      .filter((r): r is SavedRecipe => r !== null)
+      .filter((r): r is CardRecipe => r !== null)
+  } else {
+    let q = supabase
+      .from('recipes')
+      .select('id, title, photo_url, visibility')
+      .eq('user_id', id)
+      .order('created_at', { ascending: false })
+      .range(from, to)
+    q = tab === 'drafts' ? q.eq('visibility', 'draft') : q.neq('visibility', 'draft')
+    const { data } = await q
+    recipes = data ?? []
   }
 
   const socials = [
@@ -127,7 +158,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
               )}
             </div>
             <p style={{ fontSize: '13px', color: '#7A7468', marginTop: '4px' }}>
-              {recipes?.length ?? 0} recipe{recipes?.length === 1 ? '' : 's'}
+              {addedCount ?? 0} recipe{addedCount === 1 ? '' : 's'}
             </p>
           </div>
           {isOwnProfile && (
@@ -178,13 +209,17 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           </div>
         )}
 
-        <h2 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: '22px', color: '#21201D', fontWeight: '400', marginBottom: '16px', marginTop: '32px' }}>
+        <h2 id="recipes" style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: '22px', color: '#21201D', fontWeight: '400', marginBottom: '16px', marginTop: '32px', scrollMarginTop: '80px' }}>
           Recipes
         </h2>
 
         <ProfileTabs
-          addedRecipes={recipes ?? []}
-          savedRecipes={savedRecipes}
+          basePath={`/cook/${id}`}
+          tab={tab}
+          recipes={recipes}
+          page={page}
+          pageSize={PAGE_SIZE}
+          counts={{ added: addedCount ?? 0, drafts: draftsRes.count ?? null, saved: savedRes.count ?? null }}
           isOwnProfile={isOwnProfile}
         />
       </div>

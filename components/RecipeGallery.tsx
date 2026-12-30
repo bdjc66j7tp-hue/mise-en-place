@@ -12,6 +12,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import FavoriteButton from '@/components/FavoriteButton'
 import { getCredit } from '@/lib/credit'
 import RecipePhoto from '@/components/RecipePhoto'
+import Pagination from '@/components/Pagination'
 import { KITCHEN_LEVELS, displayLevel, levelLabel, kitchenLevel as kitchenLevelOf } from '@/lib/level'
 
 export interface GalleryRecipe {
@@ -64,16 +65,6 @@ export function galleryHref(pathname: string, f: GalleryFilters): string {
   if (f.page > 1) p.set('page', String(f.page))
   const qs = p.toString()
   return qs ? `${pathname}?${qs}` : pathname
-}
-
-/** Page numbers to show: first, last, and two either side of the current one. */
-function pageList(current: number, last: number): (number | '…')[] {
-  const out: (number | '…')[] = []
-  for (let n = 1; n <= last; n++) {
-    if (n === 1 || n === last || Math.abs(n - current) <= 2) out.push(n)
-    else if (out[out.length - 1] !== '…') out.push('…')
-  }
-  return out
 }
 
 export default function RecipeGallery({ recipes, total, pageSize, filters, allTags, difficulties, favoritedIds, userId }: Props) {
@@ -256,48 +247,14 @@ export default function RecipeGallery({ recipes, total, pageSize, filters, allTa
       )}
 
       {/* ── Page numbers ─────────────────────────────────── */}
-      {lastPage > 1 && (
-        <nav aria-label="Recipe pages" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginTop: '32px' }}>
-          <PageLink href={galleryHref(pathname, { ...filters, page: filters.page - 1 })} disabled={filters.page <= 1} label="Previous page">
-            ← Prev
-          </PageLink>
-          {pageList(filters.page, lastPage).map((n, i) =>
-            n === '…'
-              ? <span key={`gap-${i}`} style={{ color: '#9A9488', fontSize: '13px', padding: '0 4px' }}>…</span>
-              : (
-                <PageLink key={n} href={galleryHref(pathname, { ...filters, page: n })} current={n === filters.page} label={`Page ${n}`}>
-                  {n}
-                </PageLink>
-              )
-          )}
-          <PageLink href={galleryHref(pathname, { ...filters, page: filters.page + 1 })} disabled={filters.page >= lastPage} label="Next page">
-            Next →
-          </PageLink>
-        </nav>
-      )}
+      <Pagination
+        page={filters.page}
+        lastPage={lastPage}
+        hrefFor={(n) => galleryHref(pathname, { ...filters, page: n })}
+        label="Recipe pages"
+      />
     </div>
   )
-}
-
-function PageLink({ href, children, current, disabled, label }: {
-  href: string
-  children: React.ReactNode
-  current?: boolean
-  disabled?: boolean
-  label: string
-}) {
-  const style: React.CSSProperties = {
-    minWidth: '38px', height: '38px', padding: '0 12px', boxSizing: 'border-box',
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    borderRadius: '8px', fontSize: '13px', fontWeight: 500, textDecoration: 'none',
-    border: `0.5px solid ${current ? '#5C6B47' : '#C9C4B8'}`,
-    background: current ? '#5C6B47' : 'white',
-    color: current ? '#F3EDE4' : '#5C6B47',
-    opacity: disabled ? 0.4 : 1,
-  }
-  if (disabled) return <span aria-disabled="true" style={style}>{children}</span>
-  if (current) return <span aria-current="page" aria-label={label} style={style}>{children}</span>
-  return <Link href={href} aria-label={label} style={style}>{children}</Link>
 }
 
 // ── Pieces ─────────────────────────────────────────────────

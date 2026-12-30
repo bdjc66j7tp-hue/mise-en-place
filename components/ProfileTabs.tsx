@@ -1,7 +1,12 @@
-'use client'
-import { useState } from 'react'
+// components/ProfileTabs.tsx
+//
+// A cook's recipes on their profile, in tabs: Added (public and private),
+// Drafts (only the owner sees these), and Saved (the owner's hearts).
+// The server sends one page at a time; tabs and page numbers are links
+// (?tab=drafts&page=2), so long profiles stay fast.
 import Link from 'next/link'
 import RecipePhoto from '@/components/RecipePhoto'
+import Pagination from '@/components/Pagination'
 
 type Recipe = {
   id: string
@@ -10,10 +15,24 @@ type Recipe = {
   visibility?: string
 }
 
+export type ProfileTab = 'added' | 'drafts' | 'saved'
+
 type Props = {
-  addedRecipes: Recipe[]
-  savedRecipes: Recipe[] | null // null = don't show the Saved tab at all (viewing someone else's profile)
+  basePath: string                // e.g. /cook/<id>
+  tab: ProfileTab
+  recipes: Recipe[]               // just this page of the current tab
+  page: number
+  pageSize: number
+  counts: { added: number; drafts: number | null; saved: number | null }  // null = tab hidden
   isOwnProfile: boolean
+}
+
+export function profileHref(basePath: string, tab: ProfileTab, page = 1): string {
+  const p = new URLSearchParams()
+  if (tab !== 'added') p.set('tab', tab)
+  if (page > 1) p.set('page', String(page))
+  const qs = p.toString()
+  return qs ? `${basePath}?${qs}#recipes` : `${basePath}#recipes`
 }
 
 function RecipeGrid({ recipes, isOwnProfile, emptyTitle, emptySubtitle }: {
@@ -58,56 +77,67 @@ function RecipeGrid({ recipes, isOwnProfile, emptyTitle, emptySubtitle }: {
   )
 }
 
-export default function ProfileTabs({ addedRecipes, savedRecipes, isOwnProfile }: Props) {
-  const showSavedTab = savedRecipes !== null
-  const [tab, setTab] = useState<'added' | 'saved'>('added')
+export default function ProfileTabs({ basePath, tab, recipes, page, pageSize, counts, isOwnProfile }: Props) {
+  const tabs: { key: ProfileTab; label: string; count: number | null }[] = [
+    { key: 'added', label: 'Added', count: counts.added },
+    { key: 'drafts', label: 'Drafts', count: counts.drafts },
+    { key: 'saved', label: 'Saved', count: counts.saved },
+  ]
+  const visibleTabs = tabs.filter((t) => t.count !== null)
+  const total = tabs.find((t) => t.key === tab)?.count ?? 0
+  const lastPage = Math.max(1, Math.ceil(total / pageSize))
+
+  const empty = {
+    added: { title: 'No recipes yet', sub: isOwnProfile ? 'Import your first recipe to get started.' : "This cook hasn't added any recipes." },
+    drafts: { title: 'No drafts', sub: 'Recipes you save as a draft wait here until you publish them.' },
+    saved: { title: 'No saved recipes yet', sub: 'Tap the heart on any recipe to save it here for quick access.' },
+  }[tab]
 
   return (
     <div>
-      {showSavedTab && (
-        <div style={{ display: 'flex', gap: '4px', background: '#F3EDE4', borderRadius: '10px', padding: '4px', width: 'fit-content', marginBottom: '20px' }}>
-          <button
-            onClick={() => setTab('added')}
-            style={{
-              padding: '8px 18px', fontSize: '13px', border: 'none', borderRadius: '8px',
-              cursor: 'pointer', fontWeight: tab === 'added' ? 600 : 400, fontFamily: 'inherit',
-              background: tab === 'added' ? '#5C6B47' : 'transparent',
-              color: tab === 'added' ? '#F3EDE4' : '#5C6B47',
-            }}
-          >
-            Added ({addedRecipes.length})
-          </button>
-          <button
-            onClick={() => setTab('saved')}
-            style={{
-              padding: '8px 18px', fontSize: '13px', border: 'none', borderRadius: '8px',
-              cursor: 'pointer', fontWeight: tab === 'saved' ? 600 : 400, fontFamily: 'inherit',
-              background: tab === 'saved' ? '#5C6B47' : 'transparent',
-              color: tab === 'saved' ? '#F3EDE4' : '#5C6B47',
-            }}
-          >
-            Saved ({savedRecipes.length})
-          </button>
+      {visibleTabs.length > 1 && (
+        <div style={{ display: 'flex', gap: '4px', background: '#F3EDE4', borderRadius: '10px', padding: '4px', width: 'fit-content', marginBottom: '20px', flexWrap: 'wrap' }}>
+          {visibleTabs.map((t) => {
+            const active = t.key === tab
+            return (
+              <Link
+                key={t.key}
+                href={profileHref(basePath, t.key)}
+                scroll={false}
+                aria-current={active ? 'page' : undefined}
+                style={{
+                  padding: '8px 18px', fontSize: '13px', borderRadius: '8px', textDecoration: 'none',
+                  fontWeight: active ? 600 : 400,
+                  background: active ? '#5C6B47' : 'transparent',
+                  color: active ? '#F3EDE4' : '#5C6B47',
+                }}
+              >
+                {t.label} ({t.count})
+              </Link>
+            )
+          })}
         </div>
       )}
 
-      {(!showSavedTab || tab === 'added') && (
-        <RecipeGrid
-          recipes={addedRecipes}
-          isOwnProfile={isOwnProfile}
-          emptyTitle="No recipes yet"
-          emptySubtitle={isOwnProfile ? 'Import your first recipe to get started.' : "This cook hasn't added any recipes."}
-        />
+      {tab === 'drafts' && recipes.length > 0 && (
+        <p style={{ fontSize: '12px', color: '#7A7468', marginTop: '-8px', marginBottom: '16px' }}>
+          Only you can see drafts. When you publish one, it moves to Added in the spot where you first added it.
+        </p>
       )}
 
-      {showSavedTab && tab === 'saved' && (
-        <RecipeGrid
-          recipes={savedRecipes}
-          isOwnProfile={isOwnProfile}
-          emptyTitle="No saved recipes yet"
-          emptySubtitle="Tap the heart on any recipe to save it here for quick access."
-        />
-      )}
+      <RecipeGrid
+        recipes={recipes}
+        isOwnProfile={isOwnProfile}
+        emptyTitle={empty.title}
+        emptySubtitle={empty.sub}
+      />
+
+      <Pagination
+        page={page}
+        lastPage={lastPage}
+        hrefFor={(n) => profileHref(basePath, tab, n)}
+        label="Profile recipe pages"
+      />
     </div>
   )
 }
