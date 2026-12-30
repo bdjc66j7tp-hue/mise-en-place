@@ -67,18 +67,18 @@ export default function PrivacyPage() {
           heading: 'Services that help run the site',
           body: (
             <>
-              We don&rsquo;t sell or rent your information. We share it only with companies that provide services to us, and only what they need:
+              We don&rsquo;t sell or rent your information. Like most websites, we use a small number of trusted service providers to run Mise en Place,
+              and they receive only what they need to do their job:
               <ul style={{ margin: '8px 0 0', paddingLeft: '18px' }}>
-                <li><strong>Supabase</strong>: our database, file storage and sign-in system.</li>
-                <li><strong>Vercel</strong>: hosts the website.</li>
-                <li><strong>Google</strong>: &ldquo;Sign in with Google&rdquo;.</li>
-                <li><strong>Anthropic</strong>: the AI that reads imported recipe text and photos and creates meal plans. It receives the recipe content or request you submit, not your account details.</li>
-                <li><strong>Firecrawl</strong>: fetches the web page or post when you import from a link.</li>
-                <li><strong>Spotify</strong>: plays the song picks embedded on recipe pages. Spotify may set its own cookies when you play a track.</li>
+                <li><strong>Hosting and storage</strong>: to run the website and keep your account and recipes safe.</li>
+                <li><strong>Sign-in</strong>: if you choose to sign in with Google.</li>
+                <li><strong>Recipe tools</strong>: to read a recipe from a link, text or photo you give us, and to suggest meal plans. These receive the recipe or request you submit, not your account details.</li>
+                <li><strong>Music</strong>: the song picks on recipe pages are played by an embedded music player.</li>
               </ul>
               <p style={{ marginTop: '8px', marginBottom: 0 }}>
-                Some of these companies store data outside Canada, including in the United States, where it may be subject to local laws.
-                We may also disclose information if the law requires it.
+                These providers are bound to use your information only to provide their service to us. Some of them store data outside Canada,
+                including in the United States. We may also disclose information if the law requires it.
+                If you&rsquo;d like the names of our providers, email {email} and we&rsquo;ll tell you.
               </p>
             </>
           ),
@@ -89,7 +89,7 @@ export default function PrivacyPage() {
             <>
               We use cookies that are needed to keep you signed in. We don&rsquo;t use advertising cookies.
               If we add analytics cookies, we&rsquo;ll say so here and ask for your consent where the law requires it.
-              Embedded content from other sites (such as Spotify players) may set their own cookies under those sites&rsquo; policies.
+              Embedded content, such as the music player on recipe pages, may set its own cookies under that provider&rsquo;s policy.
             </>
           ),
         },
