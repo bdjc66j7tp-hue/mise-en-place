@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           heading: 'What we collect',
           body: (
             <ul style={{ margin: 0, paddingLeft: '18px' }}>
-              <li><strong>Your account.</strong> Your email address. If you sign in with Google, Google also shares your name and profile photo with us. We never see your Google password.</li>
+              <li><strong>Your account.</strong> Your email address. If you sign in with another account (such as an email or social login), that service also shares your name and profile photo with us. We never see your password for that account.</li>
               <li><strong>What you add.</strong> Recipes you import or write, photos you upload, the links you import from, comments, favourites, and your profile details (display name, bio, banner and profile photos, and whether your profile is public).</li>
               <li><strong>Waitlist and email sign-ups.</strong> If you join a waitlist or mailing list, the email address you give us.</li>
               <li><strong>Usage of paid features.</strong> A simple count of how often your account uses recipe import and the meal planner, so we can apply fair daily limits.</li>
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
               and they receive only what they need to do their job:
               <ul style={{ margin: '8px 0 0', paddingLeft: '18px' }}>
                 <li><strong>Hosting and storage</strong>: to run the website and keep your account and recipes safe.</li>
-                <li><strong>Sign-in</strong>: if you choose to sign in with Google.</li>
+                <li><strong>Sign-in</strong>: to let you sign in securely, including with an account you already have.</li>
                 <li><strong>Recipe tools</strong>: to read a recipe from a link, text or photo you give us, and to suggest meal plans. These receive the recipe or request you submit, not your account details.</li>
                 <li><strong>Music</strong>: the song picks on recipe pages are played by an embedded music player.</li>
               </ul>
