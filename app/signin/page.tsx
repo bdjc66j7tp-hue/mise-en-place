@@ -29,7 +29,7 @@ function SignInForm() {
       }
     })
     if (error) {
-      setError(error.message)
+      setError(friendlyError(error.message))
       setGoogleLoading(false)
     }
     // If no error, browser is redirecting to Google — no need to reset loading
@@ -49,7 +49,7 @@ function SignInForm() {
     })
 
     if (error) {
-      setError(error.message)
+      setError(friendlyError(error.message))
     } else {
       setSent(true)
     }
@@ -135,6 +135,17 @@ function SignInForm() {
       </div>
     </div>
   )
+}
+
+// Turn sign-in errors into plain language for visitors.
+function friendlyError(message: string): string {
+  const m = message.toLowerCase()
+  if (m.includes('rate limit') || m.includes('too many')) {
+    return "We're sending a lot of sign-in emails right now. Try Continue with Google, or try again in a little while."
+  }
+  if (m.includes('invalid') && m.includes('email')) return 'That email address doesn\u2019t look right. Please check it and try again.'
+  if (m.includes('network') || m.includes('fetch')) return 'Couldn\u2019t reach the server. Check your connection and try again.'
+  return 'Something went wrong signing you in. Please try again, or use Continue with Google.'
 }
 
 export default function SignInPage() {

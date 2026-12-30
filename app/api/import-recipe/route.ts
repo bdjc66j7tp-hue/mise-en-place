@@ -415,7 +415,6 @@ export async function POST(request: NextRequest) {
       source_name,
       photo_url,
       user_id:       user.id,
-      user_email:    user.email,
       calories:      nutrition.calories,
       fat_g:         nutrition.fat_g,
       sodium_mg:     nutrition.sodium_mg,
