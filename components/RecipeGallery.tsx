@@ -1,13 +1,15 @@
-// components/RecipeGallery.tsx
-// Searchable, filterable recipe grid for /recipes.
-// The page (server component) fetches the public recipes once; all searching
-// and filtering happens here in the browser, so it's instant as you type.
 'use client'
+// components/RecipeGallery.tsx
+//
+// The recipe gallery's search, filters, results and page numbers.
+// The server does the searching: this component only shows one page of
+// results and changes the address (?q=…&tags=…&page=2) when a filter changes,
+// which loads the matching page. That keeps the page fast at any size.
 
-import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import FavoriteButton from '@/components/FavoriteButton'
-import { totalMinutes } from '@/lib/time'
 import { getCredit } from '@/lib/credit'
 import RecipePhoto from '@/components/RecipePhoto'
 
@@ -17,125 +19,123 @@ export interface GalleryRecipe {
   description: string | null
   prep_time: string | null
   cook_time: string | null
-  servings: number | null
+  servings: number | string | null
   difficulty: string | null
   tags: string[] | null
-  ingredients: string[] | null
   photo_url: string | null
   source_url: string | null
   source_name?: string | null
   created_at: string
 }
 
+export type GalleryFilters = {
+  q: string
+  tags: string[]
+  difficulty: string | null
+  time: TimeFilter
+  saved: boolean
+  page: number
+}
+
+export type TimeFilter = 'any' | '30' | '60'
+
 interface Props {
-  recipes: GalleryRecipe[]
+  recipes: GalleryRecipe[]       // just this page
+  total: number                  // matches across all pages
+  pageSize: number
+  filters: GalleryFilters
+  allTags: string[]              // most-used tags, most popular first
+  difficulties: string[]
   favoritedIds: string[]
   userId: string | null
 }
 
-type TimeFilter = 'any' | '30' | '60'
-
 const TAG_LIMIT = 12
-
-// Cards shown at first, and added each time "Show more" is tapped.
-const PAGE_SIZE = 24
-
-// Lower-case, strip accents, so "sauté" matches "saute"
-function normalise(s: string): string {
-  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-}
 
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) {
-  const [query, setQuery] = useState('')
-  const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [difficulty, setDifficulty] = useState<string | null>(null)
-  const [time, setTime] = useState<TimeFilter>('any')
-  const [savedOnly, setSavedOnly] = useState(false)
+/** The gallery address for a set of filters. Page 1 and empty filters are left out. */
+export function galleryHref(pathname: string, f: GalleryFilters): string {
+  const p = new URLSearchParams()
+  if (f.q.trim()) p.set('q', f.q.trim())
+  if (f.tags.length) p.set('tags', f.tags.join(','))
+  if (f.difficulty) p.set('difficulty', f.difficulty)
+  if (f.time !== 'any') p.set('time', f.time)
+  if (f.saved) p.set('saved', '1')
+  if (f.page > 1) p.set('page', String(f.page))
+  const qs = p.toString()
+  return qs ? `${pathname}?${qs}` : pathname
+}
+
+/** Page numbers to show: first, last, and two either side of the current one. */
+function pageList(current: number, last: number): (number | '…')[] {
+  const out: (number | '…')[] = []
+  for (let n = 1; n <= last; n++) {
+    if (n === 1 || n === last || Math.abs(n - current) <= 2) out.push(n)
+    else if (out[out.length - 1] !== '…') out.push('…')
+  }
+  return out
+}
+
+export default function RecipeGallery({ recipes, total, pageSize, filters, allTags, difficulties, favoritedIds, userId }: Props) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const [pending, startTransition] = useTransition()
+  const [query, setQuery] = useState(filters.q)
   const [showAllTags, setShowAllTags] = useState(false)
-  const [shown, setShown] = useState(PAGE_SIZE)
+  const topRef = useRef<HTMLDivElement>(null)
 
   const favorited = useMemo(() => new Set(favoritedIds), [favoritedIds])
+  const lastPage = Math.max(1, Math.ceil(total / pageSize))
 
-  // Pre-compute a searchable text blob + total time for each recipe once
-  const indexed = useMemo(() => recipes.map((r) => ({
-    recipe: r,
-    haystack: normalise([
-      r.title,
-      r.description ?? '',
-      r.source_name ?? '',
-      ...(r.tags ?? []),
-      ...(r.ingredients ?? []),
-    ].join(' \n ')),
-    tags: (r.tags ?? []).map((t) => t.toLowerCase().trim()).filter(Boolean),
-    difficulty: r.difficulty ? r.difficulty.toLowerCase().trim() : null,
-    minutes: totalMinutes(r.prep_time, r.cook_time),
-  })), [recipes])
-
-  // Tags ordered by how many recipes use them
-  const allTags = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const r of indexed) for (const t of new Set(r.tags)) counts.set(t, (counts.get(t) ?? 0) + 1)
-    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t)
-  }, [indexed])
-
-  const difficulties = useMemo(() => {
-    const order = ['easy', 'medium', 'intermediate', 'hard', 'advanced']
-    const set = new Set(indexed.map((r) => r.difficulty).filter((d): d is string => !!d))
-    return [...set].sort((a, b) => {
-      const ia = order.indexOf(a), ib = order.indexOf(b)
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b)
+  // Any filter change goes back to page 1.
+  function go(next: Partial<GalleryFilters>, opts: { replace?: boolean } = {}) {
+    const href = galleryHref(pathname, { ...filters, page: 1, ...next })
+    startTransition(() => {
+      if (opts.replace) router.replace(href, { scroll: false })
+      else router.push(href, { scroll: false })
     })
-  }, [indexed])
-
-  const results = useMemo(() => {
-    const words = normalise(query).split(/\s+/).filter(Boolean)
-    return indexed.filter((r) => {
-      if (words.length && !words.every((w) => r.haystack.includes(w))) return false
-      if (selectedTags.length && !selectedTags.every((t) => r.tags.includes(t))) return false
-      if (difficulty && r.difficulty !== difficulty) return false
-      if (time !== 'any' && (r.minutes === null || r.minutes > Number(time))) return false
-      if (savedOnly && !favorited.has(r.recipe.id)) return false
-      return true
-    }).map((r) => r.recipe)
-  }, [indexed, query, selectedTags, difficulty, time, savedOnly, favorited])
-
-  // Start back at the first page whenever the search or filters change.
-  const filterKey = [query, selectedTags.join('|'), difficulty, time, savedOnly].join('~')
-  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
-  if (filterKey !== lastFilterKey) {
-    setLastFilterKey(filterKey)
-    setShown(PAGE_SIZE)
   }
-  const visibleResults = results.slice(0, shown)
 
-  const filtersActive = !!query.trim() || selectedTags.length > 0 || !!difficulty || time !== 'any' || savedOnly
+  // Search as you type, waiting until typing pauses.
+  useEffect(() => {
+    if (query.trim() === filters.q.trim()) return
+    const t = setTimeout(() => go({ q: query }, { replace: true }), 450)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query])
+
+  const filtersActive = !!filters.q.trim() || filters.tags.length > 0 || !!filters.difficulty || filters.time !== 'any' || filters.saved
 
   function toggleTag(tag: string) {
-    setSelectedTags((prev) => prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag])
+    const tags = filters.tags.includes(tag) ? filters.tags.filter((t) => t !== tag) : [...filters.tags, tag]
+    go({ tags })
   }
 
   function clearAll() {
     setQuery('')
-    setSelectedTags([])
-    setDifficulty(null)
-    setTime('any')
-    setSavedOnly(false)
+    go({ q: '', tags: [], difficulty: null, time: 'any', saved: false })
   }
 
   // Always show selected tags, even if they'd fall outside the top-N
   const visibleTags = showAllTags
-    ? allTags
-    : [...new Set([...allTags.slice(0, TAG_LIMIT), ...selectedTags])]
+    ? [...new Set([...allTags, ...filters.tags])]
+    : [...new Set([...allTags.slice(0, TAG_LIMIT), ...filters.tags])]
+
+  const firstShown = total === 0 ? 0 : (filters.page - 1) * pageSize + 1
+  const lastShown = Math.min(filters.page * pageSize, total)
 
   return (
-    <div>
+    <div ref={topRef} style={{ scrollMarginTop: '80px' }}>
       {/* ── Search + filters ─────────────────────────────── */}
       <div style={{ background: 'white', borderRadius: '14px', border: '0.5px solid #E4DACB', padding: '18px 20px', marginBottom: '20px' }}>
-        <div style={{ position: 'relative', marginBottom: '14px' }}>
+        <form
+          role="search"
+          onSubmit={(e) => { e.preventDefault(); go({ q: query }) }}
+          style={{ position: 'relative', marginBottom: '14px' }}
+        >
           <svg viewBox="0 0 24 24" fill="none" width="16" height="16" style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }} aria-hidden="true">
             <circle cx="11" cy="11" r="7" stroke="#7A7468" strokeWidth="1.8" />
             <path d="M20 20l-3.5-3.5" stroke="#7A7468" strokeWidth="1.8" strokeLinecap="round" />
@@ -153,19 +153,19 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
               fontFamily: 'inherit',
             }}
           />
-        </div>
+        </form>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', alignItems: 'center' }}>
           <FilterGroup label="Time">
-            <Chip active={time === 'any'} onClick={() => setTime('any')}>Any</Chip>
-            <Chip active={time === '30'} onClick={() => setTime('30')}>30 min or less</Chip>
-            <Chip active={time === '60'} onClick={() => setTime('60')}>1 hour or less</Chip>
+            <Chip active={filters.time === 'any'} onClick={() => go({ time: 'any' })}>Any</Chip>
+            <Chip active={filters.time === '30'} onClick={() => go({ time: '30' })}>30 min or less</Chip>
+            <Chip active={filters.time === '60'} onClick={() => go({ time: '60' })}>1 hour or less</Chip>
           </FilterGroup>
 
           {difficulties.length > 0 && (
             <FilterGroup label="Difficulty">
               {difficulties.map((d) => (
-                <Chip key={d} active={difficulty === d} onClick={() => setDifficulty(difficulty === d ? null : d)}>
+                <Chip key={d} active={filters.difficulty === d} onClick={() => go({ difficulty: filters.difficulty === d ? null : d })}>
                   {capitalise(d)}
                 </Chip>
               ))}
@@ -174,8 +174,8 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
 
           {userId && (
             <FilterGroup label="Show">
-              <Chip active={savedOnly} onClick={() => setSavedOnly(!savedOnly)}>
-                {savedOnly ? '♥ Saved only' : '♡ Saved only'}
+              <Chip active={filters.saved} onClick={() => go({ saved: !filters.saved })}>
+                {filters.saved ? '♥ Saved only' : '♡ Saved only'}
               </Chip>
             </FilterGroup>
           )}
@@ -185,7 +185,7 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
           <div style={{ marginTop: '14px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
             <span style={labelStyle}>Tags</span>
             {visibleTags.map((t) => (
-              <Chip key={t} active={selectedTags.includes(t)} onClick={() => toggleTag(t)} small>
+              <Chip key={t} active={filters.tags.includes(t)} onClick={() => toggleTag(t)} small>
                 {t}
               </Chip>
             ))}
@@ -205,9 +205,11 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
       {/* ── Result count ─────────────────────────────────── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', minHeight: '20px' }}>
         <span style={{ fontSize: '13px', color: '#7A7468' }}>
-          {filtersActive
-            ? `${results.length} of ${recipes.length} recipe${recipes.length === 1 ? '' : 's'}`
-            : `${recipes.length} recipe${recipes.length === 1 ? '' : 's'} from cooks everywhere`}
+          {pending
+            ? 'Searching…'
+            : total === 0
+              ? 'No recipes'
+              : `${total.toLocaleString()} recipe${total === 1 ? '' : 's'}${filtersActive ? ' match' : ' from cooks everywhere'}${lastPage > 1 ? ` · showing ${firstShown}–${lastShown}` : ''}`}
         </span>
         {filtersActive && (
           <button
@@ -221,7 +223,7 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
       </div>
 
       {/* ── No matches ───────────────────────────────────── */}
-      {results.length === 0 && (
+      {total === 0 && !pending && (
         <div style={{ background: 'white', borderRadius: '14px', padding: '40px 24px', border: '0.5px solid #E4DACB', textAlign: 'center' }}>
           <div style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: '20px', color: '#21201D', marginBottom: '8px' }}>
             No recipes match
@@ -229,20 +231,22 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
           <div style={{ fontSize: '13px', color: '#7A7468', marginBottom: '20px' }}>
             Try fewer words or remove a filter.
           </div>
-          <button
-            type="button"
-            onClick={clearAll}
-            style={{ background: '#5C6B47', color: '#F3EDE4', padding: '10px 20px', borderRadius: '8px', fontSize: '13px', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
-          >
-            Clear filters
-          </button>
+          {filtersActive && (
+            <button
+              type="button"
+              onClick={clearAll}
+              style={{ background: '#5C6B47', color: '#F3EDE4', padding: '10px 20px', borderRadius: '8px', fontSize: '13px', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       )}
 
       {/* ── Grid ─────────────────────────────────────────── */}
-      {results.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '20px' }}>
-          {visibleResults.map((recipe) => (
+      {recipes.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '20px', opacity: pending ? 0.55 : 1, transition: 'opacity 0.15s' }}>
+          {recipes.map((recipe) => (
             <RecipeCard
               key={recipe.id}
               recipe={recipe}
@@ -253,18 +257,49 @@ export default function RecipeGallery({ recipes, favoritedIds, userId }: Props) 
         </div>
       )}
 
-      {results.length > shown && (
-        <div style={{ textAlign: 'center', marginTop: '28px' }}>
-          <button
-            onClick={() => setShown((n) => n + PAGE_SIZE)}
-            style={{ background: 'white', color: '#5C6B47', border: '0.5px solid #C9C4B8', borderRadius: '8px', padding: '11px 22px', fontSize: '13px', fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}
-          >
-            Show more recipes ({results.length - shown} more)
-          </button>
-        </div>
+      {/* ── Page numbers ─────────────────────────────────── */}
+      {lastPage > 1 && (
+        <nav aria-label="Recipe pages" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginTop: '32px' }}>
+          <PageLink href={galleryHref(pathname, { ...filters, page: filters.page - 1 })} disabled={filters.page <= 1} label="Previous page">
+            ← Prev
+          </PageLink>
+          {pageList(filters.page, lastPage).map((n, i) =>
+            n === '…'
+              ? <span key={`gap-${i}`} style={{ color: '#9A9488', fontSize: '13px', padding: '0 4px' }}>…</span>
+              : (
+                <PageLink key={n} href={galleryHref(pathname, { ...filters, page: n })} current={n === filters.page} label={`Page ${n}`}>
+                  {n}
+                </PageLink>
+              )
+          )}
+          <PageLink href={galleryHref(pathname, { ...filters, page: filters.page + 1 })} disabled={filters.page >= lastPage} label="Next page">
+            Next →
+          </PageLink>
+        </nav>
       )}
     </div>
   )
+}
+
+function PageLink({ href, children, current, disabled, label }: {
+  href: string
+  children: React.ReactNode
+  current?: boolean
+  disabled?: boolean
+  label: string
+}) {
+  const style: React.CSSProperties = {
+    minWidth: '38px', height: '38px', padding: '0 12px', boxSizing: 'border-box',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    borderRadius: '8px', fontSize: '13px', fontWeight: 500, textDecoration: 'none',
+    border: `0.5px solid ${current ? '#5C6B47' : '#C9C4B8'}`,
+    background: current ? '#5C6B47' : 'white',
+    color: current ? '#F3EDE4' : '#5C6B47',
+    opacity: disabled ? 0.4 : 1,
+  }
+  if (disabled) return <span aria-disabled="true" style={style}>{children}</span>
+  if (current) return <span aria-current="page" aria-label={label} style={style}>{children}</span>
+  return <Link href={href} aria-label={label} style={style}>{children}</Link>
 }
 
 // ── Pieces ─────────────────────────────────────────────────
