@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import RecipePhoto from '@/components/RecipePhoto'
 
 type Recipe = {
   id: string
@@ -33,22 +34,11 @@ function RecipeGrid({ recipes, isOwnProfile, emptyTitle, emptySubtitle }: {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '20px', marginBottom: '40px' }}>
       {recipes.map((recipe) => {
-        const hasPhoto = !!recipe.photo_url
         return (
           <Link key={recipe.id} href={`/recipes/${recipe.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
             <div style={{ background: 'white', borderRadius: '14px', overflow: 'hidden', border: '0.5px solid #E4DACB', height: '100%', display: 'flex', flexDirection: 'column' }}>
               <div style={{ width: '100%', height: '160px', background: '#5C6B47', overflow: 'hidden' }}>
-                {hasPhoto ? (
-                  <img src={recipe.photo_url!} alt={recipe.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <svg viewBox="0 0 24 24" fill="none" width="36" height="36">
-                      <rect x="3" y="5" width="18" height="14" rx="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-                      <circle cx="8" cy="10" r="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-                      <path d="M3 16l5-4 4 3 3-4 6 5" stroke="#F3EDE4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  </div>
-                )}
+                <RecipePhoto src={recipe.photo_url} alt={recipe.title} seed={recipe.id} width={600} />
               </div>
               <div style={{ padding: '14px 16px 16px', flex: 1 }}>
                 {isOwnProfile && recipe.visibility && recipe.visibility !== 'public' && (

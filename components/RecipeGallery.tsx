@@ -9,6 +9,7 @@ import Link from 'next/link'
 import FavoriteButton from '@/components/FavoriteButton'
 import { totalMinutes } from '@/lib/time'
 import { getCredit } from '@/lib/credit'
+import RecipePhoto from '@/components/RecipePhoto'
 
 export interface GalleryRecipe {
   id: string
@@ -311,7 +312,6 @@ function Chip({ active, onClick, children, small }: {
 }
 
 function RecipeCard({ recipe, favorited, userId }: { recipe: GalleryRecipe; favorited: boolean; userId: string | null }) {
-  const hasPhoto = !!recipe.photo_url
   const credit = getCredit(recipe.source_url, recipe.source_name)
   return (
     <Link href={`/recipes/${recipe.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -323,23 +323,7 @@ function RecipeCard({ recipe, favorited, userId }: { recipe: GalleryRecipe; favo
           variant="card"
         />
         <div style={{ width: '100%', height: '160px', background: '#5C6B47', position: 'relative', overflow: 'hidden' }}>
-          {hasPhoto ? (
-            <img
-              src={recipe.photo_url!}
-              alt={recipe.title}
-              loading="lazy"
-              decoding="async"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg viewBox="0 0 24 24" fill="none" width="36" height="36">
-                <rect x="3" y="5" width="18" height="14" rx="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-                <circle cx="8" cy="10" r="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-                <path d="M3 16l5-4 4 3 3-4 6 5" stroke="#F3EDE4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </div>
-          )}
+          <RecipePhoto src={recipe.photo_url} alt={recipe.title} seed={recipe.id} width={600} />
         </div>
         <div style={{ padding: '16px 18px 18px', flex: 1, display: 'flex', flexDirection: 'column' }}>
           {recipe.tags && recipe.tags.length > 0 && (

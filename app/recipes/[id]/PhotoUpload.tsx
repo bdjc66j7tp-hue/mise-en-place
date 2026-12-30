@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import RecipePhoto from '@/components/RecipePhoto'
 import Cropper, { Area } from 'react-easy-crop'
 
 interface Props {
@@ -169,7 +170,7 @@ export default function PhotoUpload({ recipeId, photoUrl, recipeTitle, isOwner }
   if (hasPhoto) {
     return (
       <div style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '12px', overflow: 'hidden', position: 'relative', background: '#5C6B47' }}>
-        <img src={currentPhoto!} alt={recipeTitle} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        <RecipePhoto src={currentPhoto} alt={recipeTitle} seed={recipeId} lazy={false} width={1200} tag={null} />
         {isOwner && (
           <button
             onClick={openCropperWithCurrentPhoto}
@@ -184,33 +185,27 @@ export default function PhotoUpload({ recipeId, photoUrl, recipeTitle, isOwner }
     )
   }
 
-  // NO PHOTO + OWNER — upload UI
+  // NO PHOTO + OWNER — kitchen photo with an upload prompt over it
   if (isOwner) {
     return (
-      <div style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '12px', background: '#5C6B47', border: '0.5px solid #4A5639', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', position: 'relative' }}>
-        <svg viewBox="0 0 24 24" fill="none" width="32" height="32" style={{ marginBottom: '12px' }}>
-          <rect x="3" y="5" width="18" height="14" rx="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-          <circle cx="8" cy="10" r="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-          <path d="M3 16l5-4 4 3 3-4 6 5" stroke="#F3EDE4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-        <div style={{ fontSize: '13px', color: '#F3EDE4', fontWeight: 500, marginBottom: '4px' }}>Add a photo of your dish</div>
-        <div style={{ fontSize: '11px', color: '#DCE0D2', lineHeight: 1.5, marginBottom: '14px', maxWidth: '320px' }}>Show off what you made. Your photo replaces this placeholder for everyone viewing this recipe.</div>
-        <label htmlFor={`photo-input-${recipeId}`} style={{ display: 'inline-block', background: '#F3EDE4', color: '#21201D', borderRadius: '8px', padding: '8px 16px', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}>+ Add photo</label>
+      <div style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '12px', overflow: 'hidden', position: 'relative', background: '#5C6B47' }}>
+        <RecipePhoto src={null} alt={recipeTitle} seed={recipeId} lazy={false} width={1200} tag={null}>
+          <div style={{ background: 'rgba(33,32,29,0.72)', borderRadius: '12px', padding: '18px 22px', maxWidth: '340px' }}>
+            <div style={{ fontSize: '14px', color: '#F3EDE4', fontWeight: 500, marginBottom: '4px' }}>Add a photo of your dish</div>
+            <div style={{ fontSize: '11px', color: '#DCE0D2', lineHeight: 1.5, marginBottom: '14px' }}>Show off what you made. Your photo replaces this kitchen shot for everyone viewing this recipe.</div>
+            <label htmlFor={`photo-input-${recipeId}`} style={{ display: 'inline-block', background: '#F3EDE4', color: '#21201D', borderRadius: '8px', padding: '8px 16px', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}>+ Add photo</label>
+            {message && <div style={{ fontSize: '11px', color: '#FFB4B4', marginTop: '10px' }}>{message}</div>}
+          </div>
+        </RecipePhoto>
         <input id={`photo-input-${recipeId}`} type="file" accept="image/*" onChange={handleFilePick} style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', border: 0 }} />
-        {message && <div style={{ fontSize: '11px', color: '#FFB4B4', marginTop: '10px' }}>{message}</div>}
       </div>
     )
   }
 
-  // NO PHOTO + NOT OWNER
+  // NO PHOTO + NOT OWNER — kitchen photo with a "Photo coming soon" tag
   return (
-    <div style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '12px', background: '#5C6B47', border: '0.5px solid #4A5639', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center' }}>
-      <svg viewBox="0 0 24 24" fill="none" width="32" height="32" style={{ marginBottom: '12px', opacity: 0.5 }}>
-        <rect x="3" y="5" width="18" height="14" rx="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-        <circle cx="8" cy="10" r="2" stroke="#F3EDE4" strokeWidth="1.5"/>
-        <path d="M3 16l5-4 4 3 3-4 6 5" stroke="#F3EDE4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
-      <div style={{ fontSize: '12px', color: '#DCE0D2', fontStyle: 'italic' }}>Photo coming soon</div>
+    <div style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '12px', overflow: 'hidden', position: 'relative', background: '#5C6B47' }}>
+      <RecipePhoto src={null} alt={recipeTitle} seed={recipeId} lazy={false} width={1200} />
     </div>
   )
 }

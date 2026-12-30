@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import RecipePhoto from '@/components/RecipePhoto'
 import type { MemberSearchResult } from '@/app/api/community/search/route'
 
 // ── Types ─────────────────────────────────────────────────────
@@ -217,16 +218,9 @@ function RecentRecipesGrid({ recipes }: { recipes: RecentRecipe[] }) {
               onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
             >
               {/* Photo */}
-              {r.photo_url ? (
-                <img src={r.photo_url} alt={r.title} style={{ width: '100%', height: '140px', objectFit: 'cover', display: 'block' }} />
-              ) : (
-                <div style={{ width: '100%', height: '140px', background: '#F3EDE4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none">
-                    <path d="M3 19C3 13 6 8 12 6C18 8 21 13 21 19" stroke="#D6C9AF" strokeWidth="1.5" strokeLinecap="round"/>
-                    <path d="M7 19C7 15 8.8 12 12 11C15.2 12 17 15 17 19" stroke="#D6C9AF" strokeWidth="1.5" strokeLinecap="round"/>
-                  </svg>
-                </div>
-              )}
+              <div style={{ width: '100%', height: '140px', overflow: 'hidden' }}>
+                <RecipePhoto src={r.photo_url} alt={r.title} seed={r.id} width={500} />
+              </div>
               <div style={{ padding: '12px' }}>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#21201D', lineHeight: 1.3, marginBottom: '6px' }}>
                   {r.title}

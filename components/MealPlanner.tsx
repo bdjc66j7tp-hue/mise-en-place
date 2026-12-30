@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import type { MealSuggestion } from '@/app/api/meal-planner/route'
+import RecipePhoto from '@/components/RecipePhoto'
 
 const DIETARY_OPTIONS = [
   'Vegan', 'Vegetarian', 'Gluten-free', 'Dairy-free', 'Nut-free', 'Low-carb',
@@ -79,16 +80,7 @@ function SuggestionCard({ s }: { s: MealSuggestion }) {
       {/* Photo (saved recipes only) */}
       {isRecipe && (
         <div style={{ width: '100%', height: '130px', background: '#5C6B47', overflow: 'hidden', flexShrink: 0 }}>
-          {s.photo_url ? (
-            <img src={s.photo_url} alt={s.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          ) : (
-            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg viewBox="0 0 24 24" width="32" height="32" fill="none">
-                <path d="M3 19C3 13 6 8 12 6C18 8 21 13 21 19" stroke="#F3EDE4" strokeWidth="1.5" strokeLinecap="round"/>
-                <path d="M7 19C7 15 8.8 12 12 11C15.2 12 17 15 17 19" stroke="#F3EDE4" strokeWidth="1.5" strokeLinecap="round"/>
-              </svg>
-            </div>
-          )}
+          <RecipePhoto src={s.photo_url} alt={s.title} seed={s.recipe_id ?? s.title} width={500} />
         </div>
       )}
 

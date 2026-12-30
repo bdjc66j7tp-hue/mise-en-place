@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
+import RecipePhoto from '@/components/RecipePhoto'
 import { getCredit } from '@/lib/credit'
 
 interface RecipeRow {
@@ -76,9 +77,7 @@ export default async function Showcase() {
               <Link key={r.id} href={`/recipes/${r.id}`} style={{ textDecoration: 'none' }}>
                 <div style={{ background: 'white', border: '0.5px solid #E4DACB', borderRadius: '12px', overflow: 'hidden' }}>
                   <div style={{ height: '82px', background: '#F3EDE4', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
-                    {r.photo_url && (
-                      <img src={r.photo_url} alt={r.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    )}
+                    <RecipePhoto src={r.photo_url} alt={r.title} seed={r.id} width={400} tag={null} />
                     {tag && (
                       <span style={{ position: 'absolute', top: '6px', right: '6px', fontSize: '9px', background: 'white', color: '#5C6B47', padding: '2px 7px', borderRadius: '20px', border: '0.5px solid #5C6B47' }}>
                         {tag}
