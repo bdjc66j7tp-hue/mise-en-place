@@ -12,6 +12,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import FavoriteButton from '@/components/FavoriteButton'
 import { getCredit } from '@/lib/credit'
 import RecipePhoto from '@/components/RecipePhoto'
+import { KITCHEN_LEVELS, displayLevel, levelLabel, kitchenLevel as kitchenLevelOf } from '@/lib/level'
 
 export interface GalleryRecipe {
   id: string
@@ -52,16 +53,12 @@ interface Props {
 
 const TAG_LIMIT = 12
 
-function capitalise(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1)
-}
-
 /** The gallery address for a set of filters. Page 1 and empty filters are left out. */
 export function galleryHref(pathname: string, f: GalleryFilters): string {
   const p = new URLSearchParams()
   if (f.q.trim()) p.set('q', f.q.trim())
   if (f.tags.length) p.set('tags', f.tags.join(','))
-  if (f.difficulty) p.set('difficulty', f.difficulty)
+  if (f.difficulty) p.set('level', f.difficulty)
   if (f.time !== 'any') p.set('time', f.time)
   if (f.saved) p.set('saved', '1')
   if (f.page > 1) p.set('page', String(f.page))
@@ -162,15 +159,16 @@ export default function RecipeGallery({ recipes, total, pageSize, filters, allTa
             <Chip active={filters.time === '60'} onClick={() => go({ time: '60' })}>1 hour or less</Chip>
           </FilterGroup>
 
-          {difficulties.length > 0 && (
-            <FilterGroup label="Difficulty">
-              {difficulties.map((d) => (
-                <Chip key={d} active={filters.difficulty === d} onClick={() => go({ difficulty: filters.difficulty === d ? null : d })}>
-                  {capitalise(d)}
+          {/* Always the four kitchen levels, easiest first. Levels with no recipes yet are shown faded. */}
+          <FilterGroup label="Level">
+            {KITCHEN_LEVELS.map((l) => (
+              <span key={l.key} title={l.hint} style={{ opacity: difficulties.includes(l.key) || filters.difficulty === l.key ? 1 : 0.5 }}>
+                <Chip active={filters.difficulty === l.key} onClick={() => go({ difficulty: filters.difficulty === l.key ? null : l.key })}>
+                  {l.label}
                 </Chip>
-              ))}
-            </FilterGroup>
-          )}
+              </span>
+            ))}
+          </FilterGroup>
 
           {userId && (
             <FilterGroup label="Show">
@@ -383,10 +381,11 @@ function RecipeCard({ recipe, favorited, userId }: { recipe: GalleryRecipe; favo
               ↗ {credit.name ? <>by {credit.name} · {credit.site}</> : credit.site}
             </div>
           )}
-          <div style={{ display: 'flex', gap: '12px', fontSize: '11px', color: '#7A7468', marginTop: credit ? 0 : 'auto' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: '12px', rowGap: '2px', fontSize: '11px', color: '#7A7468', marginTop: credit ? 0 : 'auto' }}>
             {recipe.prep_time && <span>Prep {recipe.prep_time}</span>}
             {recipe.cook_time && <span>Cook {recipe.cook_time}</span>}
             {recipe.servings && <span>Serves {recipe.servings}</span>}
+            {levelLabel(kitchenLevelOf(recipe.difficulty)) && <span>{displayLevel(recipe.difficulty)}</span>}
           </div>
         </div>
       </div>

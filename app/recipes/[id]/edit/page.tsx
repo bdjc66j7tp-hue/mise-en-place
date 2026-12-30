@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { KITCHEN_LEVELS, kitchenLevel, levelLabel } from '@/lib/level'
 import { useRouter, useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import TechniqueGallery from '@/components/TechniqueGallery'
@@ -80,7 +81,8 @@ export default function EditRecipePage() {
       setPrepTime(recipe.prep_time ?? '')
       setCookTime(recipe.cook_time ?? '')
       setServings(recipe.servings ? String(recipe.servings) : '')
-      setDifficulty(recipe.difficulty ?? '')
+      // Show the matching kitchen level; unknown wording is kept as-is
+      setDifficulty(levelLabel(kitchenLevel(recipe.difficulty)) ?? recipe.difficulty ?? '')
       setIngredientsText((recipe.ingredients ?? []).join('\n'))
       setStepsText((recipe.steps ?? []).join('\n'))
       setTagsText((recipe.tags ?? []).join(', '))
@@ -279,8 +281,16 @@ export default function EditRecipePage() {
                 <input type="number" value={servings} onChange={(e) => setServings(e.target.value)} placeholder="4" min={1} style={inputStyle} />
               </div>
               <div>
-                <label style={labelStyle}>Difficulty</label>
-                <input type="text" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} placeholder="Easy" style={inputStyle} />
+                <label style={labelStyle}>Level</label>
+                <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)} style={inputStyle}>
+                  <option value="">Not set</option>
+                  {KITCHEN_LEVELS.map((l) => (
+                    <option key={l.key} value={l.label}>{l.label} — {l.hint}</option>
+                  ))}
+                  {difficulty && !KITCHEN_LEVELS.some((l) => l.label === difficulty) && (
+                    <option value={difficulty}>{difficulty}</option>
+                  )}
+                </select>
               </div>
             </div>
           </div>

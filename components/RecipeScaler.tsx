@@ -9,6 +9,7 @@ import Comments from '@/components/Comments'
 import FavoriteButton from '@/components/FavoriteButton'
 import ShareButtons from '@/components/ShareButtons'
 import { getCredit } from '@/lib/credit'
+import { displayLevel } from '@/lib/level'
 
 type Recipe = {
   id: string
@@ -224,8 +225,8 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
               )}
             </div>
             <div style={{ background: '#4A5639', borderRadius: '10px', padding: '10px 16px', border: '0.5px solid #6E7D5A' }}>
-              <div style={{ fontSize: '9px', color: '#DCE0D2', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '3px' }}>Difficulty</div>
-              <div style={{ fontSize: '14px', color: '#F3EDE4', fontWeight: 500 }}>{recipe.difficulty}</div>
+              <div style={{ fontSize: '9px', color: '#DCE0D2', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '3px' }}>Level</div>
+              <div style={{ fontSize: '14px', color: '#F3EDE4', fontWeight: 500 }}>{displayLevel(recipe.difficulty) ?? '—'}</div>
             </div>
           </div>
           {isScaled && (

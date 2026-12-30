@@ -8,6 +8,7 @@ import { TECHNIQUES } from '@/lib/techniques'
 import { detectSocialPlatform, PLATFORM_LABEL, type SocialPlatform } from '@/lib/social'
 import { getCredit } from '@/lib/credit'
 import { checkUsage, recordUsage } from '@/lib/usage'
+import { kitchenLevel, levelLabel } from '@/lib/level'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY! })
@@ -98,7 +99,9 @@ function extractNutrition(recipe: Record<string, unknown>) {
 
 const RECIPE_JSON_PROMPT =
   'Extract this recipe and return JSON only with these fields: ' +
-  'title, description, prep_time, cook_time, servings (number), difficulty, ' +
+  'title, description, prep_time, cook_time, servings (number), ' +
+  'difficulty (exactly one of: "Beginner", "Novice", "Line Cook", "Chef" — Beginner = anyone can make it, ' +
+  'Novice = needs a little experience, Line Cook = confident technique and timing, Chef = advanced project cooking), ' +
   'ingredients (array of strings), steps (array of strings), tags (array of strings), ' +
   'photo_url (first full URL to a photo of the finished dish if visible, otherwise null), ' +
   'source_name (the name of the person who created the recipe — e.g. the blogger or chef named ' +
@@ -403,7 +406,7 @@ export async function POST(request: NextRequest) {
       prep_time:     recipe.prep_time,
       cook_time:     recipe.cook_time,
       servings:      recipe.servings,
-      difficulty:    recipe.difficulty,
+      difficulty:    levelLabel(kitchenLevel(typeof recipe.difficulty === 'string' ? recipe.difficulty : null)) ?? recipe.difficulty ?? null,
       ingredients:   recipe.ingredients,
       steps:         recipe.steps,
       tags:          recipe.tags,

@@ -26,7 +26,7 @@ function readFilters(sp: Record<string, string | string[] | undefined>): Gallery
   return {
     q: one(sp.q).slice(0, 100),
     tags: one(sp.tags).split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 10),
-    difficulty: one(sp.difficulty).trim().toLowerCase() || null,
+    difficulty: (one(sp.level) || one(sp.difficulty)).trim().toLowerCase() || null,
     time: (time === '30' || time === '60' ? time : 'any') as TimeFilter,
     saved: one(sp.saved) === '1',
     page: Number.isFinite(page) && page > 0 ? Math.min(page, 10000) : 1,
@@ -121,11 +121,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Sear
   const { data: facets } = await supabase.rpc('gallery_facets', { p_tag_limit: 60 })
   if (facets) {
     allTags = (facets as { tags?: string[] }).tags ?? []
-    difficulties = ((facets as { difficulties?: string[] }).difficulties ?? []).sort((a, b) => {
-      const order = ['easy', 'medium', 'intermediate', 'hard', 'advanced']
-      const ia = order.indexOf(a), ib = order.indexOf(b)
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b)
-    })
+    difficulties = (facets as { difficulties?: string[] }).difficulties ?? []  // kitchen level keys, easiest first
   }
 
   const filtersActive = !!filters.q || filters.tags.length > 0 || !!filters.difficulty || filters.time !== 'any' || filters.saved
