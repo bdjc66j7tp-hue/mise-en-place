@@ -1,6 +1,6 @@
 // app/privacy/page.tsx
 //
-// DRAFT written for Steve to review, ideally with a lawyer, before it goes live.
+// Published Dec 30, 2026. A lawyer review is still recommended.
 // Keep it true: if a new service is added (analytics, email provider, error
 // monitoring), add it to "Services that help run the site" below.
 import Link from 'next/link'
@@ -19,7 +19,7 @@ export default function PrivacyPage() {
     <LegalPage
       eyebrow="Legal"
       title="Privacy policy"
-      updated="January 2027"
+      updated="December 30, 2026"
       intro={
         <>
           Mise en Place (&ldquo;we&rdquo;, &ldquo;us&rdquo;) is a recipe site run from Vancouver, British Columbia, Canada.

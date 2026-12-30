@@ -1,6 +1,6 @@
 // app/terms/page.tsx
 //
-// DRAFT written for Steve to review, ideally with a lawyer, before it goes live.
+// Published Dec 30, 2026. A lawyer review is still recommended.
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import LegalPage, { SUPPORT_EMAIL, linkStyle } from '@/components/LegalPage'
@@ -17,7 +17,7 @@ export default function TermsPage() {
     <LegalPage
       eyebrow="Legal"
       title="Terms of use"
-      updated="January 2027"
+      updated="December 30, 2026"
       intro={
         <>
           These terms apply when you use miseenplacerecipes.com. By creating an account or using the site, you agree to them.
