@@ -37,7 +37,7 @@ export default function PrivacyPage() {
               <li><strong>What you add.</strong> Recipes you import or write, photos you upload, the links you import from, comments, favourites, and your profile details (display name, bio, banner and profile photos, and whether your profile is public).</li>
               <li><strong>Waitlist and email sign-ups.</strong> If you join a waitlist or mailing list, the email address you give us.</li>
               <li><strong>Usage of paid features.</strong> A simple count of how often your account uses recipe import and the meal planner, so we can apply fair daily limits.</li>
-              <li><strong>Site analytics.</strong> If and when we turn on analytics, basic information about visits: pages viewed, time on site, device and browser type, and approximate location (city or region, worked out from your IP address). We will update this policy and the cookie notice before that happens.</li>
+              <li><strong>Visit statistics.</strong> Anonymous information about visits so we can see how the site is used: pages viewed, time on site, the website you came from, device type, and approximate location (country, region and city, worked out from your connection). We keep a random visit id in your browser to count returning visitors. We don&rsquo;t store your name, email or IP address with these statistics, and if your browser&rsquo;s &ldquo;Do Not Track&rdquo; setting is on, we don&rsquo;t count your visits.</li>
               <li><strong>Technical logs.</strong> Our hosting providers keep standard server logs (such as IP address and time of request) for security and troubleshooting.</li>
             </ul>
           ),
@@ -51,6 +51,7 @@ export default function PrivacyPage() {
               <li>To turn a link, pasted text or photo into a formatted recipe, and to build meal plans when you ask.</li>
               <li>To send you emails you&rsquo;ve asked for (such as sign-in links, waitlist updates or a newsletter you joined). Every marketing email has an unsubscribe link.</li>
               <li>To keep the site safe, prevent abuse, and understand which features people use so we can improve them.</li>
+              <li>To help you with your account. Our site administrators can see member accounts and, when you ask for help or to keep the community safe, can make changes such as fixing a recipe, changing what&rsquo;s public, or removing a comment. These changes are recorded.</li>
             </ul>
           ),
         },
@@ -84,11 +85,11 @@ export default function PrivacyPage() {
           ),
         },
         {
-          heading: 'Cookies',
+          heading: 'Cookies and browser storage',
           body: (
             <>
-              We use cookies that are needed to keep you signed in. We don&rsquo;t use advertising cookies.
-              If we add analytics cookies, we&rsquo;ll say so here and ask for your consent where the law requires it.
+              We use cookies that are needed to keep you signed in, and we keep a random visit id in your browser&rsquo;s storage for the anonymous visit statistics described above.
+              We don&rsquo;t use advertising cookies or tracking from other companies.
               Embedded content, such as the music player on recipe pages, may set its own cookies under that provider&rsquo;s policy.
             </>
           ),

@@ -52,7 +52,14 @@ export default async function ProfilePage({ params, searchParams }: {
 
   if (!profile) notFound()
 
-  if (profile.is_public === false && !isOwnProfile) {
+  // Site admins can open any profile to help a member.
+  let viewerIsAdmin = false
+  if (user && !isOwnProfile) {
+    const { data: me } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single()
+    viewerIsAdmin = !!me?.is_admin
+  }
+
+  if (profile.is_public === false && !isOwnProfile && !viewerIsAdmin) {
     return (
       <div style={{ minHeight: '100vh', background: '#F3EDE4', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
         <div style={{ background: 'white', borderRadius: '14px', padding: '32px', border: '0.5px solid #E4DACB', maxWidth: '420px', width: '100%', textAlign: 'center' }}>
@@ -161,12 +168,21 @@ export default async function ProfilePage({ params, searchParams }: {
               {addedCount ?? 0} recipe{addedCount === 1 ? '' : 's'}
             </p>
           </div>
-          {isOwnProfile && (
-            <Link href={`/cook/${id}/edit`} style={{ textDecoration: 'none', paddingBottom: '12px' }}>
-              <div style={{ background: '#5C6B47', color: '#F3EDE4', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '500' }}>
-                Edit profile
-              </div>
-            </Link>
+          {(isOwnProfile || viewerIsAdmin) && (
+            <div style={{ display: 'flex', gap: '8px', paddingBottom: '12px' }}>
+              {viewerIsAdmin && (
+                <Link href={`/admin/members/${id}`} style={{ textDecoration: 'none' }}>
+                  <div style={{ background: '#FFF4D6', color: '#5A4310', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '500', border: '1px solid #E2B94B' }}>
+                    Admin view
+                  </div>
+                </Link>
+              )}
+              <Link href={`/cook/${id}/edit`} style={{ textDecoration: 'none' }}>
+                <div style={{ background: '#5C6B47', color: '#F3EDE4', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '500' }}>
+                  {isOwnProfile ? 'Edit profile' : 'Edit profile for them'}
+                </div>
+              </Link>
+            </div>
           )}
         </div>
 

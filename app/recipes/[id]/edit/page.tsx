@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import AdminHelpBanner from '@/components/admin/AdminHelpBanner'
 import { KITCHEN_LEVELS, kitchenLevel, levelLabel } from '@/lib/level'
 import { useRouter, useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
@@ -17,6 +18,7 @@ export default function EditRecipePage() {
   const [deleting, setDeleting] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [error, setError] = useState('')
+  const [editingForMember, setEditingForMember] = useState(false)
   const [authorized, setAuthorized] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
 
@@ -71,9 +73,12 @@ export default function EditRecipePage() {
       }
 
       if (recipe.user_id !== user.id) {
-        setError('You can only edit your own recipes.')
-        setLoading(false)
-        return
+        if (!profile?.is_admin) {
+          setError('You can only edit your own recipes.')
+          setLoading(false)
+          return
+        }
+        setEditingForMember(true)   // admin helping a member
       }
 
       setTitle(recipe.title ?? '')
@@ -206,6 +211,8 @@ export default function EditRecipePage() {
         <h1 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: '28px', color: '#21201D', fontWeight: '400', marginBottom: '24px' }}>
           Edit recipe
         </h1>
+
+        {editingForMember && <AdminHelpBanner what="recipe" />}
 
         <form onSubmit={handleSave}>
 

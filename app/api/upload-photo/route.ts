@@ -49,7 +49,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (recipe.user_id !== user.id) {
-      return NextResponse.json({ error: 'You can only upload photos to your own recipes' }, { status: 403 })
+      // Site admins may add a photo to help a member.
+      const { data: me } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single()
+      if (!me?.is_admin) {
+        return NextResponse.json({ error: 'You can only upload photos to your own recipes' }, { status: 403 })
+      }
     }
 
     // Build the file name and upload

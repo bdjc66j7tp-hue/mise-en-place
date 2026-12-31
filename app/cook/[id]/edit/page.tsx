@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import AdminHelpBanner from '@/components/admin/AdminHelpBanner'
 import { useRouter, useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import ProfilePhotoUpload from '@/components/ProfilePhotoUpload'
@@ -24,16 +25,27 @@ export default function EditProfilePage() {
   const [tiktok, setTiktok] = useState('')
   const [youtube, setYoutube] = useState('')
   const [website, setWebsite] = useState('')
+  const [editingForMember, setEditingForMember] = useState(false)
 
   useEffect(() => {
     const supabase = createClient()
 
     async function load() {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user || user.id !== id) {
+      if (!user) {
         setError('You can only edit your own profile.')
         setLoading(false)
         return
+      }
+      if (user.id !== id) {
+        // Site admins may edit a member's profile to help them.
+        const { data: me } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single()
+        if (!me?.is_admin) {
+          setError('You can only edit your own profile.')
+          setLoading(false)
+          return
+        }
+        setEditingForMember(true)
       }
 
       const { data: profile } = await supabase
@@ -76,6 +88,9 @@ export default function EditProfilePage() {
         tiktok_username: tiktok.trim().replace(/^@/, '') || null,
         youtube_handle: youtube.trim().replace(/^@/, '') || null,
         website_url: website.trim() || null,
+        // In admin help mode, a removed photo is cleared on save.
+        ...(editingForMember && !profilePhotoUrl ? { profile_photo_url: null } : {}),
+        ...(editingForMember && !bannerPhotoUrl ? { banner_photo_url: null } : {}),
       })
       .eq('id', id)
 
@@ -122,17 +137,45 @@ export default function EditProfilePage() {
           Edit profile
         </h1>
 
+        {editingForMember && <AdminHelpBanner what="profile" />}
+
         <form onSubmit={handleSave}>
 
-          <div style={cardStyle}>
-            <label style={labelStyle}>Banner</label>
-            <BannerPhotoUpload currentBannerUrl={bannerPhotoUrl} onUploaded={setBannerPhotoUrl} />
-          </div>
+          {editingForMember ? (
+            // Uploads always go to the signed-in account, so in admin help mode
+            // photos can only be removed (e.g. a broken or inappropriate photo).
+            <div style={cardStyle}>
+              <label style={labelStyle}>Photos</label>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {[
+                  { name: 'Profile photo', url: profilePhotoUrl, clear: () => setProfilePhotoUrl(null) },
+                  { name: 'Banner', url: bannerPhotoUrl, clear: () => setBannerPhotoUrl(null) },
+                ].map((p) => (
+                  <div key={p.name} style={{ fontSize: '12px', color: '#5A564D' }}>
+                    <div style={{ marginBottom: '6px' }}>{p.name}: {p.url ? 'set' : 'none'}</div>
+                    {p.url && (
+                      <button type="button" onClick={p.clear} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '8px', border: '0.5px solid #C9C4B8', background: 'white', cursor: 'pointer', fontFamily: 'inherit' }}>
+                        Remove {p.name.toLowerCase()}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p style={{ fontSize: '11px', color: '#7A7468', marginTop: '10px', marginBottom: 0 }}>Members add their own photos. You can remove one here; it&rsquo;s cleared when you save.</p>
+            </div>
+          ) : (
+            <>
+              <div style={cardStyle}>
+                <label style={labelStyle}>Banner</label>
+                <BannerPhotoUpload currentBannerUrl={bannerPhotoUrl} onUploaded={setBannerPhotoUrl} />
+              </div>
 
-          <div style={cardStyle}>
-            <label style={labelStyle}>Profile photo</label>
-            <ProfilePhotoUpload currentPhotoUrl={profilePhotoUrl} onUploaded={setProfilePhotoUrl} />
-          </div>
+              <div style={cardStyle}>
+                <label style={labelStyle}>Profile photo</label>
+                <ProfilePhotoUpload currentPhotoUrl={profilePhotoUrl} onUploaded={setProfilePhotoUrl} />
+              </div>
+            </>
+          )}
 
           <div style={cardStyle}>
             <label style={labelStyle}>Display name</label>

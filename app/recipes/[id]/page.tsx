@@ -93,7 +93,13 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
 
   if (!recipe) notFound()
 
-  const isOwner = user?.id === recipe.user_id
+  // Owners can edit; so can site admins (to help members).
+  let isAdmin = false
+  if (user && user.id !== recipe.user_id) {
+    const { data: me } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single()
+    isAdmin = !!me?.is_admin
+  }
+  const isOwner = user?.id === recipe.user_id || isAdmin
   const spotifyEmbedUrl = getSpotifyEmbedUrl(recipe.spotify_url)
 
   // Fetch the recipe author's profile for display
