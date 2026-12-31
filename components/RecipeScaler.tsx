@@ -126,9 +126,10 @@ export default function RecipeScaler({ recipe, isOwner, spotifyEmbedUrl, userId,
               <span key={i} style={{ background: '#5C6B47', color: '#F3EDE4', fontSize: '10px', padding: '3px 10px', borderRadius: '20px', border: '0.5px solid #4A5639' }}>{tag}</span>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px', marginBottom: '8px' }}>
-            <h1 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: '32px', color: '#F3EDE4', fontWeight: 400, lineHeight: 1.2, margin: 0, flex: 1 }}>{recipe.title}</h1>
-            <div className="no-print" style={{ display: 'flex', gap: '8px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {/* Title and buttons share a row on wide screens; on phones the buttons wrap below the title. */}
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px 16px', marginBottom: '8px', flexWrap: 'wrap' }}>
+            <h1 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 'clamp(26px, 7vw, 32px)', color: '#F3EDE4', fontWeight: 400, lineHeight: 1.2, margin: 0, flex: '1 1 260px', minWidth: 0, overflowWrap: 'anywhere' }}>{recipe.title}</h1>
+            <div className="no-print" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <FavoriteButton recipeId={recipe.id} initialFavorited={initialFavorited} userId={userId} variant="detail" />
               <ShareButtons title={recipe.title} creditName={credit?.name ?? credit?.site ?? null} />
               {isOwner && (

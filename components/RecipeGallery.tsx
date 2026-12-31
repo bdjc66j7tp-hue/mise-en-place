@@ -73,6 +73,16 @@ export default function RecipeGallery({ recipes, total, pageSize, filters, allTa
   const [pending, startTransition] = useTransition()
   const [query, setQuery] = useState(filters.q)
   const [showAllTags, setShowAllTags] = useState(false)
+  // On phones the filters fold away behind a button so recipes show sooner.
+  const [isPhone, setIsPhone] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 719px)')
+    const update = () => setIsPhone(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
   const topRef = useRef<HTMLDivElement>(null)
 
   const favorited = useMemo(() => new Set(favoritedIds), [favoritedIds])
@@ -143,7 +153,19 @@ export default function RecipeGallery({ recipes, total, pageSize, filters, allTa
           />
         </form>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', alignItems: 'center' }}>
+        {isPhone && (
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+            style={{ background: 'none', border: 'none', color: '#5C6B47', fontSize: '13px', fontWeight: 600, cursor: 'pointer', padding: '0 0 4px', fontFamily: 'inherit' }}
+          >
+            {filtersOpen ? 'Hide filters ▲' : `Filters${filtersActive ? ` (${(filters.tags.length + (filters.difficulty ? 1 : 0) + (filters.time !== 'any' ? 1 : 0) + (filters.saved ? 1 : 0)) || 'on'})` : ''} ▼`}
+          </button>
+        )}
+
+        {(!isPhone || filtersOpen) && (<>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '18px', alignItems: 'center', marginTop: isPhone ? '10px' : 0 }}>
           <FilterGroup label="Time">
             <Chip active={filters.time === 'any'} onClick={() => go({ time: 'any' })}>Any</Chip>
             <Chip active={filters.time === '30'} onClick={() => go({ time: '30' })}>30 min or less</Chip>
@@ -189,6 +211,7 @@ export default function RecipeGallery({ recipes, total, pageSize, filters, allTa
             )}
           </div>
         )}
+        </>)}
       </div>
 
       {/* ── Result count ─────────────────────────────────── */}

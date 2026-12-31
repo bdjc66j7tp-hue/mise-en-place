@@ -247,7 +247,7 @@ export default function MealPlanner() {
               <line x1="9" y1="14" x2="9" y2="18"/>
             </svg>
             <span style={{ fontSize: '14px', fontWeight: 500 }}>AI Meal Planner</span>
-            <span style={{ fontSize: '12px', color: '#DCE0D2' }}>— tell me what&apos;s in your pantry</span>
+            <span className="hide-on-phone" style={{ fontSize: '12px', color: '#DCE0D2' }}>— tell me what&apos;s in your pantry</span>
           </div>
           <svg
             width="16" height="16" viewBox="0 0 16 16" fill="none"
