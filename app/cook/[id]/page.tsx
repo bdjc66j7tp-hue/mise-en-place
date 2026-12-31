@@ -177,6 +177,13 @@ export default async function ProfilePage({ params, searchParams }: {
                   </div>
                 </Link>
               )}
+              {isOwnProfile && (
+                <Link href="/faq" style={{ textDecoration: 'none' }}>
+                  <div style={{ color: '#5C6B47', background: 'white', border: '0.5px solid #C9C4B8', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '500' }}>
+                    Help &amp; FAQ
+                  </div>
+                </Link>
+              )}
               <Link href={`/cook/${id}/edit`} style={{ textDecoration: 'none' }}>
                 <div style={{ background: '#5C6B47', color: '#F3EDE4', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: '500' }}>
                   {isOwnProfile ? 'Edit profile' : 'Edit profile for them'}
