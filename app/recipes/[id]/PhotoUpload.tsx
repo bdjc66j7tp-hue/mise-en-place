@@ -172,13 +172,20 @@ export default function PhotoUpload({ recipeId, photoUrl, recipeTitle, isOwner }
       <div style={{ width: '100%', aspectRatio: '16 / 10', borderRadius: '12px', overflow: 'hidden', position: 'relative', background: '#5C6B47' }}>
         <RecipePhoto src={currentPhoto} alt={recipeTitle} seed={recipeId} lazy={false} width={1200} tag={null} />
         {isOwner && (
-          <button
-            onClick={openCropperWithCurrentPhoto}
-            disabled={loadingForEdit}
-            style={{ position: 'absolute', bottom: '12px', right: '12px', background: 'rgba(33,32,29,0.85)', borderRadius: '8px', padding: '6px 12px', fontSize: '11px', color: '#F3EDE4', cursor: loadingForEdit ? 'wait' : 'pointer', border: 'none', fontFamily: 'inherit' }}
-          >
-            {loadingForEdit ? 'Loading...' : 'Edit photo'}
-          </button>
+          <div style={{ position: 'absolute', bottom: '12px', right: '12px', display: 'flex', gap: '6px' }}>
+            {/* Replace works even when the old photo no longer loads */}
+            <label htmlFor={`photo-replace-${recipeId}`} style={{ background: 'rgba(33,32,29,0.85)', borderRadius: '8px', padding: '6px 12px', fontSize: '11px', color: '#F3EDE4', cursor: 'pointer' }}>
+              Replace photo
+            </label>
+            <input id={`photo-replace-${recipeId}`} type="file" accept="image/*" onChange={handleFilePick} style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', border: 0 }} />
+            <button
+              onClick={openCropperWithCurrentPhoto}
+              disabled={loadingForEdit}
+              style={{ background: 'rgba(33,32,29,0.85)', borderRadius: '8px', padding: '6px 12px', fontSize: '11px', color: '#F3EDE4', cursor: loadingForEdit ? 'wait' : 'pointer', border: 'none', fontFamily: 'inherit' }}
+            >
+              {loadingForEdit ? 'Loading...' : 'Crop photo'}
+            </button>
+          </div>
         )}
         {message && <div style={{ position: 'absolute', bottom: '12px', left: '12px', background: 'rgba(0,0,0,0.8)', color: '#FFB4B4', padding: '4px 10px', borderRadius: '6px', fontSize: '11px' }}>{message}</div>}
       </div>

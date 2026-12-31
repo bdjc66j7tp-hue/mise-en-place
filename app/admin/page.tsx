@@ -12,8 +12,10 @@ import { getAdmin, fmtDate, timeAgo, formatDuration, describeChange } from '@/li
 import { levelLabel, kitchenLevel } from '@/lib/level'
 import { C, Shell, Stat, Section, Bars, Empty, NotAdmin, thStyle, tdStyle, buttonStyle, inputStyle } from '@/components/admin/ui'
 import VisitorsTab from './VisitorsTab'
+import { checkPhotos } from '@/lib/photoCheck'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60   // the broken-photo check can take a little while
 export const metadata: Metadata = { title: 'Admin', robots: { index: false, follow: false } }
 
 type SP = Promise<Record<string, string | string[] | undefined>>
@@ -34,7 +36,9 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
       {tab === 'overview' && <Overview />}
       {tab === 'members' && <Members q={one(sp.q)} page={page} />}
       {tab === 'signups' && <Signups page={page} />}
-      {tab === 'recipes' && <Recipes show={one(sp.show) || 'all'} q={one(sp.q)} page={page} />}
+      {tab === 'recipes' && (one(sp.show) === 'broken-photo'
+        ? <BrokenPhotos />
+        : <Recipes show={one(sp.show) || 'all'} q={one(sp.q)} page={page} />)}
       {tab === 'visitors' && <VisitorsTab days={parseInt(one(sp.days), 10) || 30} />}
       {tab === 'log' && <Log page={page} />}
       {tab === 'tools' && <Tools />}
@@ -135,6 +139,7 @@ async function Overview() {
         <Section title="Needs attention">
           <div style={{ fontSize: '13px', color: C.text, lineHeight: 1.9 }}>
             <div><Link href="/admin?tab=recipes&show=no-photo" style={{ color: C.text }}>{o.recipes.no_photo} public recipes without a photo</Link></div>
+            <div><Link href="/admin?tab=recipes&show=broken-photo" style={{ color: C.text }}>Check for photos that won&rsquo;t load →</Link></div>
             <div><Link href="/admin?tab=recipes&show=no-level" style={{ color: C.text }}>{o.recipes.no_level} public recipes without a level</Link></div>
             <div><Link href="/admin?tab=recipes&show=draft" style={{ color: C.text }}>{o.recipes.draft} drafts waiting to be published</Link></div>
             {v && v.top_countries?.length > 0 && (
@@ -273,7 +278,7 @@ async function Recipes({ show, q, page }: { show: string; q: string; page: numbe
   const name = new Map((people ?? []).map((p) => [p.id, p.display_name as string | null]))
 
   const filters = [
-    ['all', 'All'], ['public', 'Public'], ['draft', 'Drafts'], ['private', 'Private'], ['no-photo', 'No photo'], ['no-level', 'No level'],
+    ['all', 'All'], ['public', 'Public'], ['draft', 'Drafts'], ['private', 'Private'], ['no-photo', 'No photo'], ['broken-photo', 'Broken photos'], ['no-level', 'No level'],
   ]
   const href = (n: number, s = show) => `/admin?tab=recipes&show=${s}${q ? `&q=${encodeURIComponent(q)}` : ''}${n > 1 ? `&page=${n}` : ''}`
 
@@ -330,6 +335,57 @@ async function Recipes({ show, q, page }: { show: string; q: string; page: numbe
 
 function safeHost(u: string): string {
   try { return new URL(u).hostname.replace(/^www\./, '') } catch { return u }
+}
+
+// ── Broken photos ──────────────────────────────────────────────
+async function BrokenPhotos() {
+  const admin = await getAdmin()
+  if (!admin.ok) return null
+  const rows: { id: string; title: string; photo_url: string; user_id: string; visibility: string }[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data } = await admin.supabase.from('recipes')
+      .select('id, title, photo_url, user_id, visibility')
+      .not('photo_url', 'is', null).neq('photo_url', '')
+      .order('created_at', { ascending: false }).range(from, from + 999)
+    rows.push(...((data ?? []) as typeof rows))
+    if (!data || data.length < 1000) break
+  }
+  const results = await checkPhotos(rows.map((r) => r.photo_url))
+  const broken = rows.filter((r) => results.get(r.photo_url)?.ok === false)
+
+  return (
+    <Section
+      title={`Photos that won’t load (${broken.length} of ${rows.length} checked)`}
+      right={<Link href="/admin?tab=recipes&show=broken-photo" style={buttonStyle}>Check again</Link>}
+      flush
+    >
+      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', padding: '12px 20px' }}>
+        <Link href="/admin?tab=recipes" style={{ fontSize: '12px', color: C.head }}>← All recipes</Link>
+      </div>
+      <p style={{ fontSize: '12px', color: C.soft, margin: '0 20px 12px' }}>
+        Each photo link was just tested the way a visitor&rsquo;s browser loads it. Visitors see a kitchen-shot placeholder for these.
+        Click &ldquo;Fix photo&rdquo; to open the recipe, then use &ldquo;Replace photo&rdquo; on the picture to upload a new one.
+      </p>
+      {broken.length === 0 ? <Empty>Every photo loads. 🎉</Empty> : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '640px' }}>
+            <thead><tr style={{ background: C.bg }}><th style={thStyle}>Recipe</th><th style={thStyle}>Status</th><th style={thStyle}>Why it fails</th><th style={thStyle}>Photo from</th><th style={thStyle}></th></tr></thead>
+            <tbody>
+              {broken.map((r) => (
+                <tr key={r.id}>
+                  <td style={tdStyle}><Link href={`/recipes/${r.id}`} style={{ color: C.text }}>{r.title}</Link></td>
+                  <td style={{ ...tdStyle, color: C.soft }}>{r.visibility}</td>
+                  <td style={{ ...tdStyle, color: C.warn }}>{results.get(r.photo_url)?.reason}</td>
+                  <td style={{ ...tdStyle, color: C.soft }}>{safeHost(r.photo_url)}</td>
+                  <td style={tdStyle}><Link href={`/recipes/${r.id}`} style={{ color: C.head, fontSize: '12px' }}>Fix photo</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Section>
+  )
 }
 
 // ── Admin log ──────────────────────────────────────────────────
