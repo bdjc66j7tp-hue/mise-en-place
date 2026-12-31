@@ -25,6 +25,14 @@ export type UsageCheck =
   | { allowed: true }
   | { allowed: false; limit: number; message: string }
 
+// Accounts excused from the daily limits besides admins: the site's own
+// curator account (Mise en Place Kitchen), used to seed recipes.
+// More can be added in Vercel with USAGE_EXEMPT_USER_IDS (comma-separated ids).
+const EXEMPT_USER_IDS = new Set([
+  'eb4ad807-4a40-4b34-8deb-bfecf0301da2', // Mise en Place Kitchen
+  ...(process.env.USAGE_EXEMPT_USER_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+])
+
 /** Checks the member's use of `kind` over the last 24 hours. */
 export async function checkUsage(
   supabase: SupabaseClient,
@@ -36,7 +44,7 @@ export async function checkUsage(
     .select('is_admin')
     .eq('id', userId)
     .single()
-  if (profile?.is_admin) return { allowed: true }
+  if (profile?.is_admin || EXEMPT_USER_IDS.has(userId)) return { allowed: true }
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
   const { count, error } = await supabase
