@@ -3,9 +3,9 @@ import LogoMark from '@/components/LogoMark'
 
 export default function Footer() {
   return (
-    <footer style={{ background: '#21201D', padding: '40px', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
+    <footer style={{ background: '#21201D', padding: '40px clamp(16px, 5vw, 40px)', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '24px', marginBottom: '28px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '24px', marginBottom: '28px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <LogoMark size={26} mode="dark" />

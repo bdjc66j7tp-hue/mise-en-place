@@ -385,7 +385,7 @@ export default function MealPlanner() {
                         </div>
                       )}
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                       {pagedSaved.map((s, i) => <SuggestionCard key={i} s={s} />)}
                     </div>
                   </div>
@@ -397,7 +397,7 @@ export default function MealPlanner() {
                     <div style={{ fontSize: '11px', color: '#DCE0D2', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '12px' }}>
                       Mise en Place Creations
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                       {aiSuggestions.map((s, i) => <SuggestionCard key={i} s={s} />)}
                     </div>
                   </div>

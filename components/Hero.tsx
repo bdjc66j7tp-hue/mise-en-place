@@ -18,7 +18,7 @@ export default function Hero() {
   return (
     <section style={{
       background: '#F3EDE4',
-      padding: '72px 40px 64px',
+      padding: '72px clamp(16px, 5vw, 40px) 64px',
       textAlign: 'center',
       fontFamily: 'var(--font-montserrat), Arial, sans-serif'
     }}>

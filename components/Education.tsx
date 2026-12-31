@@ -6,7 +6,7 @@ export default function Education() {
     'Mirepoix', 'Brunoise', 'Braise', 'Chiffonade'
   ]
   return (
-    <section style={{ background: '#5C6B47', padding: '60px 40px', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
+    <section style={{ background: '#5C6B47', padding: '60px clamp(16px, 5vw, 40px)', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
       <div style={{ maxWidth: '560px', margin: '0 auto', textAlign: 'center' }}>
         <p style={{ fontSize: '11px', color: '#DCE0D2', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: '500', marginBottom: '8px' }}>
           Learn as you cook

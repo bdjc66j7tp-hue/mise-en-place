@@ -66,7 +66,7 @@ export default function Features() {
   }
 
   return (
-    <section style={{ background: 'white', padding: '60px 40px', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
+    <section style={{ background: 'white', padding: '60px clamp(16px, 5vw, 40px)', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
         <p style={{ fontSize: '11px', color: '#B85C38', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: '500', textAlign: 'center', marginBottom: '8px' }}>
           What Mise en Place does
@@ -77,7 +77,7 @@ export default function Features() {
         <p style={{ fontSize: '14px', color: '#7A7468', textAlign: 'center', lineHeight: '1.7', marginBottom: '32px' }}>
           Everything a serious home cook needs — and more.
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '10px' }}>
           {features.map((feat, i) => (
             <div key={i} onClick={() => handleClick(feat)} style={{ background: '#F3EDE4', borderRadius: '12px', padding: '16px 14px', border: '0.5px solid #E4DACB', cursor: 'pointer', position: 'relative', transition: 'border 0.2s' }}>
               <div style={{ width: '34px', height: '34px', background: badgeColors[i], borderRadius: '8px', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

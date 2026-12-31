@@ -59,3 +59,24 @@ body {
 @media (max-width: 520px) {
   .hide-on-phone { display: none !important; }
 }
+
+/* Home page logo lockup on phones: logo on top, text below, sized to the screen. */
+@media (max-width: 560px) {
+  .brand-lockup {
+    grid-template-columns: 1fr !important;
+    justify-items: center;
+    row-gap: 18px;
+  }
+  .brand-lockup-logo svg {
+    width: 84px !important;
+    height: 84px !important;
+    top: 0 !important;
+  }
+  .brand-lockup-title {
+    font-size: clamp(34px, 11vw, 46px) !important;
+    white-space: normal !important;
+  }
+  .brand-lockup-tagline {
+    font-size: 11px !important;
+  }
+}

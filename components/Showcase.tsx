@@ -56,7 +56,7 @@ export default async function Showcase() {
   }
 
   return (
-    <section style={{ background: 'white', padding: '60px 40px', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
+    <section style={{ background: 'white', padding: '60px clamp(16px, 5vw, 40px)', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
         <p style={{ fontSize: '11px', color: '#B85C38', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: '500', textAlign: 'center', marginBottom: '8px' }}>
           Recently added
@@ -67,7 +67,7 @@ export default async function Showcase() {
         <p style={{ fontSize: '14px', color: '#7A7468', textAlign: 'center', lineHeight: '1.7', marginBottom: '28px' }}>
           Every recipe credited to its creator, ready to make your own.
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '12px' }}>
           {recipes.map((r) => {
             const author = authorMap.get(r.user_id)
             const authorName = author?.is_public ? author.display_name : null
