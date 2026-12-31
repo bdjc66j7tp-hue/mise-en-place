@@ -11,7 +11,7 @@ export type UsageKind = 'import' | 'meal_planner'
 
 // Daily caps. Override in Vercel with USAGE_LIMIT_IMPORT / USAGE_LIMIT_MEAL_PLANNER.
 const DEFAULT_LIMITS: Record<UsageKind, number> = {
-  import: 30,
+  import: 5,        // free beta: 5 recipe imports a day per member
   meal_planner: 20,
 }
 
