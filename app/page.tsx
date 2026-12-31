@@ -9,7 +9,6 @@ import Education from '@/components/Education'
 import Pricing from '@/components/Pricing'
 import Colours from '@/components/Colours'
 import Story from '@/components/Story'
-import Footer from '@/components/Footer'
 export const dynamic = 'force-dynamic'
 export default async function Home() {
 const cookieStore = await cookies()
@@ -42,7 +41,6 @@ return (
 {/* <Pricing /> */}
 {/* <Colours /> — moved to onboarding (Phase 3.2) */}
 {/* <Story /> */}
-<Footer />
 </main>
   )
 }

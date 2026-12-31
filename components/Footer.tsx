@@ -3,7 +3,7 @@ import LogoMark from '@/components/LogoMark'
 
 export default function Footer() {
   return (
-    <footer style={{ background: '#21201D', padding: '40px clamp(16px, 5vw, 40px)', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
+    <footer className="no-print" style={{ marginTop: 'auto', background: '#21201D', padding: '40px clamp(16px, 5vw, 40px)', fontFamily: 'var(--font-montserrat), Arial, sans-serif' }}>
       <div style={{ maxWidth: '640px', margin: '0 auto' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '24px', marginBottom: '28px' }}>
           <div>
@@ -36,12 +36,12 @@ export default function Footer() {
           </div>
           <div>
             <div style={{ fontSize: '10px', color: '#9A9488', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '10px', fontWeight: '500' }}>
-              Get started
+              Help
             </div>
             {[
               { label: 'Import a recipe', href: '/import' },
-              { label: 'Sign in', href: '/signin' },
               { label: 'FAQ', href: '/faq' },
+              { label: 'Contact us', href: 'mailto:miseenplacerecipessupport@gmail.com' },
               { label: 'Privacy', href: '/privacy' },
               { label: 'Terms', href: '/terms' },
             ].map((link) => (
