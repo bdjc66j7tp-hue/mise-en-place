@@ -434,6 +434,13 @@ function Tools() {
       <Section title="Creator credit backfill">
         <AdminCreditBackfill />
       </Section>
+      <Section title="Error monitoring">
+        <p style={{ fontSize: '13px', color: C.text, marginTop: 0 }}>
+          Errors on the live site are reported to Sentry automatically. To check it&rsquo;s working, send a test error,
+          then look for it in Sentry under <em>Issues</em> (it can take a minute to appear).
+        </p>
+        <a href="/api/admin/test-error" target="_blank" rel="noreferrer" style={buttonStyle}>Send a test error</a>
+      </Section>
       <Section title="Exports">
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <a href="/admin/export/members" style={buttonStyle}>Members spreadsheet</a>

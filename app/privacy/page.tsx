@@ -75,6 +75,7 @@ export default function PrivacyPage() {
                 <li><strong>Sign-in</strong>: to let you sign in securely, including with an account you already have.</li>
                 <li><strong>Recipe tools</strong>: to read a recipe from a link, text or photo you give us, and to suggest meal plans. These receive the recipe or request you submit, not your account details.</li>
                 <li><strong>Music</strong>: the song picks on recipe pages are played by an embedded music player.</li>
+                <li><strong>Error reporting</strong>: when something on the site breaks, a technical report (the page, browser type and what went wrong) is sent so we can fix it. It doesn&rsquo;t include your name, email or IP address.</li>
               </ul>
               <p style={{ marginTop: '8px', marginBottom: 0 }}>
                 These providers are bound to use your information only to provide their service to us. Some of them store data outside Canada,
