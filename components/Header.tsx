@@ -8,6 +8,7 @@ interface User {
 id: string
 email: string
 display_name: string | null
+is_admin: boolean
 }
 export default function Header() {
 const [user, setUser] = useState<User | null>(null)
@@ -20,10 +21,10 @@ const { data: { user: authUser } } = await supabase.auth.getUser()
 if (authUser) {
 const { data: profile } = await supabase
           .from('profiles')
-          .select('display_name')
+          .select('display_name, is_admin')
           .eq('id', authUser.id)
           .single()
-setUser({ id: authUser.id, email: authUser.email!, display_name: profile?.display_name ?? null })
+setUser({ id: authUser.id, email: authUser.email!, display_name: profile?.display_name ?? null, is_admin: !!profile?.is_admin })
       } else {
 setUser(null)
       }
@@ -57,6 +58,10 @@ return (
 <>
 <Link href={`/cook/${user.id}`} style={{ fontSize: '12px', color: '#C9C4B8', textDecoration: 'none' }}>My recipes</Link>
 <Link href="/import" style={{ fontSize: '12px', color: '#C9C4B8', textDecoration: 'none' }}>Import</Link>
+{/* Only site admins see this link */}
+{user.is_admin && (
+<Link href="/admin" style={{ fontSize: '12px', color: '#21201D', background: '#F4C76B', padding: '4px 10px', borderRadius: '20px', textDecoration: 'none', fontWeight: 600 }}>Admin</Link>
+)}
 <Link href={`/cook/${user.id}`} style={{ fontSize: '12px', color: '#C99A3D', textDecoration: 'none' }}>
 {user.display_name || 'My profile'}
 </Link>
