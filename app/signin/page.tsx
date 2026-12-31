@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase-browser'
+import { detectInAppBrowser, openInChromeHref, type InAppBrowser } from '@/lib/inAppBrowser'
 
 function SignInForm() {
   const searchParams = useSearchParams()
@@ -12,6 +13,21 @@ function SignInForm() {
   const [sent, setSent] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState('')
+  const [inApp, setInApp] = useState<InAppBrowser>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
+
+  // Inside Instagram, TikTok, Facebook etc. Google sign-in is blocked by Google.
+  useEffect(() => { setInApp(detectInAppBrowser(navigator.userAgent)) }, [])
+
+  async function copyPageLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2500)
+    } catch {
+      window.prompt('Copy this link and open it in Safari or Chrome:', window.location.href)
+    }
+  }
 
   useEffect(() => {
     const prefill = searchParams.get('email')
@@ -73,6 +89,25 @@ function SignInForm() {
           </div>
         ) : (
           <>
+            {inApp && (
+              <div role="note" style={{ background: '#FFF4D6', border: '1px solid #E2B94B', borderRadius: '10px', padding: '14px 16px', marginBottom: '18px', fontSize: '13px', color: '#5A4310', lineHeight: 1.55, textAlign: 'left' }}>
+                <strong>You&rsquo;re browsing inside {inApp.app}.</strong> Google sign-in doesn&rsquo;t work in {inApp.app}&rsquo;s browser, so enter your email below and we&rsquo;ll send you a sign-in link.
+                <div style={{ marginTop: '10px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {inApp.android ? (
+                    <a href={openInChromeHref(window.location.href)} style={{ background: '#5C6B47', color: '#F3EDE4', borderRadius: '8px', padding: '7px 12px', fontSize: '12px', fontWeight: 500, textDecoration: 'none' }}>
+                      Open in Chrome instead
+                    </a>
+                  ) : (
+                    <span style={{ fontSize: '12px' }}>Prefer Google? Tap <strong>•••</strong> or the share icon and choose <strong>Open in {inApp.ios ? 'Safari' : 'browser'}</strong>.</span>
+                  )}
+                  <button type="button" onClick={copyPageLink} style={{ background: 'white', color: '#5A4310', border: '1px solid #E2B94B', borderRadius: '8px', padding: '6px 12px', fontSize: '12px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                    {linkCopied ? 'Link copied' : 'Copy link'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!inApp && (<>
             {/* Google sign-in */}
             <button
               type="button"
@@ -102,6 +137,7 @@ function SignInForm() {
               <span style={{ fontSize: '11px', color: '#7A7468' }}>or</span>
               <div style={{ flex: 1, height: '1px', background: '#E4DACB' }} />
             </div>
+            </>)}
 
             {/* Magic link form */}
             <form onSubmit={handleSubmit}>
