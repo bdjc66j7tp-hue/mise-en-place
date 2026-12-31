@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import AdminHelpBanner from '@/components/admin/AdminHelpBanner'
+import { normalizeTags } from '@/lib/tags'
 import { KITCHEN_LEVELS, kitchenLevel, levelLabel } from '@/lib/level'
 import { useRouter, useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
@@ -130,7 +131,7 @@ export default function EditRecipePage() {
       difficulty: difficulty.trim() || null,
       ingredients: ingredientsText.split('\n').map((s) => s.trim()).filter(Boolean),
       steps: stepsText.split('\n').map((s) => s.trim()).filter(Boolean),
-      tags: tagsText.split(',').map((s) => s.trim()).filter(Boolean),
+      tags: normalizeTags(tagsText),
       notes: notes.trim() || null,
       source_url: sourceUrl.trim() || null,
       spotify_url: spotifyUrl.trim() || null,

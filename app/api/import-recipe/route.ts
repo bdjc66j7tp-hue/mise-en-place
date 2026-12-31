@@ -9,6 +9,7 @@ import { detectSocialPlatform, PLATFORM_LABEL, type SocialPlatform } from '@/lib
 import { getCredit } from '@/lib/credit'
 import { checkUsage, recordUsage } from '@/lib/usage'
 import { kitchenLevel, levelLabel } from '@/lib/level'
+import { normalizeTags } from '@/lib/tags'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY! })
@@ -409,7 +410,7 @@ export async function POST(request: NextRequest) {
       difficulty:    levelLabel(kitchenLevel(typeof recipe.difficulty === 'string' ? recipe.difficulty : null)) ?? recipe.difficulty ?? null,
       ingredients:   recipe.ingredients,
       steps:         recipe.steps,
-      tags:          recipe.tags,
+      tags:          normalizeTags(recipe.tags),
       technique_ids: technique_ids.length > 0 ? technique_ids : null,
       source_url,
       source_name,
