@@ -3,7 +3,8 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import FirecrawlApp from '@mendable/firecrawl-js'
+import Firecrawl from '@mendable/firecrawl-js'
+import * as Sentry from '@sentry/nextjs'
 import { TECHNIQUES } from '@/lib/techniques'
 import { detectSocialPlatform, PLATFORM_LABEL, type SocialPlatform } from '@/lib/social'
 import { getCredit } from '@/lib/credit'
@@ -12,21 +13,23 @@ import { kitchenLevel, levelLabel } from '@/lib/level'
 import { normalizeTags } from '@/lib/tags'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
-const firecrawl = new FirecrawlApp({ apiKey: process.env.FIRECRAWL_API_KEY! })
+const firecrawl = new Firecrawl({ apiKey: process.env.FIRECRAWL_API_KEY! })
 
 // Imports can wait on Firecrawl's queue when several run at once.
 export const maxDuration = 60
 
 // Firecrawl fails or times out when too many pages are scraped at once on
 // our plan. Retry a couple of times with a short pause instead of failing.
-async function scrapeWithRetry(url: string, attempts = 3) {
+async function scrapeWithRetry(url: string, attempts = 2): Promise<{ data: { markdown?: string; content?: string; metadata?: Record<string, unknown> } }> {
   let lastErr: unknown
   for (let i = 0; i < attempts; i++) {
     try {
-      const scraped = await firecrawl.scrapeUrl(url)
-      const ok = scraped && (scraped as { success?: boolean }).success !== false
-      if (ok) return scraped
-      lastErr = new Error((scraped as { error?: string })?.error || 'Firecrawl returned no page')
+      // Firecrawl's current (v2) API. The old v0 API this site used was retired.
+      const doc = await firecrawl.scrape(url, { formats: ['markdown'], onlyMainContent: false, timeout: 25000 })
+      if (doc?.markdown) {
+        return { data: { markdown: doc.markdown, content: doc.markdown, metadata: (doc.metadata ?? {}) as Record<string, unknown> } }
+      }
+      lastErr = new Error('Firecrawl returned no page text')
     } catch (err) {
       lastErr = err
     }
@@ -179,6 +182,7 @@ async function fetchSocialText(url: string, platform: SocialPlatform): Promise<s
       if (content.trim()) parts.push(`Page text: ${content.slice(0, 15000)}`)
     } catch (err) {
       console.error('Firecrawl (social) error:', err)
+      Sentry.captureException(err, { tags: { feature: 'import', step: 'firecrawl-social' }, extra: { url } })
     }
   }
 
@@ -359,6 +363,7 @@ export async function POST(request: NextRequest) {
           null
       } catch (err) {
         console.error('Firecrawl error:', err)
+        Sentry.captureException(err, { tags: { feature: 'import', step: 'firecrawl' }, extra: { url } })
         return NextResponse.json(
           { error: 'Could not fetch that URL. Try pasting the recipe text instead.' },
           { status: 400 }
